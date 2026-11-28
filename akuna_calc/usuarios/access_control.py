@@ -232,6 +232,7 @@ PUBLIC_ROUTE_KEYS = {
     'resumenes:api_datos',
     'resumenes:api_guardar',
     'resumenes:api_ultimo',
+    'asistente:api_mensaje',
 }
 
 LEGACY_STAFF_ACCESS_CODES = {

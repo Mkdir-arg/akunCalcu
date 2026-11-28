@@ -31,6 +31,7 @@ SECURITY_EXEMPT_PREFIXES = (
     '/solicitudes/api/',
     '/novedades/api/',
     '/resumenes/api/',
+    '/asistente/api/',
 )
 
 
@@ -93,6 +94,7 @@ class AuditMiddleware(MiddlewareMixin):
         '/solicitudes/api/',
         '/novedades/api/',
     '/resumenes/api/',
+    '/asistente/api/',
         '/core/api/',
     ]
     
