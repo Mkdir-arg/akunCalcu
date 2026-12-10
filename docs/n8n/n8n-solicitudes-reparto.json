@@ -209,8 +209,16 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ nombre_cliente: $json.nombre_cliente, email: $json.email, telefono: $json.telefono, asunto: $json.asunto, mensaje: $json.mensaje, gmail_thread_id: $json.gmail_thread_id }) }}",
-        "options": {}
-      }
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 0
+            }
+          }
+        }
+      },
+      "notes": "FIX-034: batching de 1 item. Sin esto n8n manda todos los POST del lote a la vez y dos envios del mismo formulario se repartian a las dos vendedoras. Django igual serializa con un lock (bloquear_reparto); esto es proteccion extra."
     },
     {
       "id": "es-nueva",
