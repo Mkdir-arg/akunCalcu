@@ -59,6 +59,20 @@ def vendedores_pool():
     )
 
 
+def bloquear_reparto():
+    """Bloquea la fila de configuración (pk=1) hasta el fin de la transacción.
+
+    Serializa las altas de solicitudes: n8n manda en paralelo los mails de un mismo
+    poll, y si el cliente envió el formulario dos veces, las dos copias pasaban
+    buscar_reenvio() a la vez y cada una iba a un vendedor distinto (FIX-034).
+    Tiene que ser la PRIMERA lectura de la transacción: en MySQL (REPEATABLE READ)
+    la foto de los datos se toma en la primera lectura común, y así se toma después
+    de esperar el lock y ve lo que la otra copia acaba de guardar.
+    """
+    config, _ = ConfiguracionSolicitudes.objects.select_for_update().get_or_create(pk=1)
+    return config
+
+
 @transaction.atomic
 def asignar_siguiente_vendedor():
     """Devuelve el próximo vendedor de la rotación (round-robin) o None si no hay pool.
@@ -66,7 +80,7 @@ def asignar_siguiente_vendedor():
     Toma el puntero con select_for_update para que dos solicitudes que llegan a la
     vez no reciban el mismo vendedor.
     """
-    config, _ = ConfiguracionSolicitudes.objects.select_for_update().get_or_create(pk=1)
+    config = bloquear_reparto()
     vendedores = list(vendedores_pool())
     if not vendedores:
         return None

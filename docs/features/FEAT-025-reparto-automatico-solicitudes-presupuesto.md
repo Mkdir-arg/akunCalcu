@@ -86,6 +86,9 @@ Cierre de la solicitud ("contestada"):
 - **Secret dedicado** `SOLICITUDES_BOT_SECRET` (separado de Telegram/Backup), mismo patrón
   `X-Bot-Secret`.
 - **Idempotencia** por `gmail_thread_id`: si n8n reintenta, no duplica la solicitud.
+  Además, el mismo email o teléfono en 24 h se agrupa (FIX-032), y todo el alta corre con el
+  lock de `ConfiguracionSolicitudes` tomado primero (`bloquear_reparto()`, FIX-034), porque
+  n8n manda en paralelo los mails de un mismo poll.
 - **Rol `vendedor` sembrado por migración** (no existía en el repo).
 - **Filtro anti-spam en Django, no en n8n** (FIX-019): `api_crear` es el único punto por el
   que pasan todas las solicitudes (formulario web + rama IA + orígenes futuros) y es donde se

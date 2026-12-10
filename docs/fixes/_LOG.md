@@ -22,6 +22,17 @@
 
 ## Fixes registrados
 
+### FIX-034 — El formulario enviado dos veces en el mismo minuto seguía llegando a las dos vendedoras
+**Fecha**: 2026-12-10
+**Reportado por**: Usuario
+**Severidad**: Media
+**Feature afectada**: FEAT-025 (reparto de solicitudes), continuación de FIX-032
+
+**Síntoma**: Un mismo pedido le llegaba a las dos vendedoras. Caso en prod: solicitudes 449 y 450, una a cada vendedora, 08/12 21:35, ejecución n8n 164223, las dos con `duplicada=false`. Revisadas las 59 ejecuciones del 28/11 al 10/12: 1 caso sobre 16 pedidos reales; el resto se repartió bien, con un solo mail por pedido.
+**Causa raíz**: El cliente envió el formulario dos veces con segundos de diferencia y los dos mails entraron en el mismo poll del trigger de Gmail. El nodo HTTP `Crear Solicitud` de n8n manda un POST por ítem, todos a la vez. En `api_crear`, la búsqueda por hilo y `buscar_reenvio()` (FIX-032) corrían sin lock: las dos copias buscaban antes de que ninguna guardara, ninguna veía a la otra, y el lock de la rotación las atendía de a una dándole una a cada vendedora.
+**Solución**: `services.bloquear_reparto()` toma el `select_for_update` de `ConfiguracionSolicitudes` (la misma fila de la rotación). `api_crear` hace todo, desde la búsqueda por hilo hasta el `save()`, en una transacción que empieza con ese lock, así la segunda copia espera y encuentra a la primera. El lock tiene que ser la primera lectura de la transacción: en MySQL (REPEATABLE READ) la foto de los datos se toma en la primera lectura común, y así se toma después de esperar. Test de carrera con dos hilos en MySQL 8 (`ApiCrearCarreraMySQLTests`, se saltea en SQLite): sin el fix crea 2 solicitudes, con el fix 1. Sin migración. Pendiente opcional: Batching de 1 ítem en el nodo `Crear Solicitud` de n8n.
+**Archivos modificados**: `akuna_calc/solicitudes/services.py`, `akuna_calc/solicitudes/views.py`, `akuna_calc/solicitudes/tests.py`
+
 ### FIX-033 — Formulario web sin consulta: la solicitud quedaba sin datos del cliente
 **Fecha**: 2026-11-20
 **Reportado por**: Equipo (visto al analizar FIX-032)

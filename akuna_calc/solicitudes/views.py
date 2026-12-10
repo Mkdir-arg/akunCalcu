@@ -4,6 +4,7 @@ import os
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -16,7 +17,9 @@ from core.avisos import crear_aviso
 
 from .forms import ReasignarSolicitudForm
 from .models import SolicitudPresupuesto
-from .services import asignar_siguiente_vendedor, buscar_reenvio, vendedores_pool
+from .services import (
+    asignar_siguiente_vendedor, bloquear_reparto, buscar_reenvio, vendedores_pool,
+)
 from .spam import clasificar_spam
 
 
@@ -79,53 +82,57 @@ def api_crear(request):
         return JsonResponse({'error': 'JSON inválido'}, status=400)
 
     thread_id = (data.get('gmail_thread_id') or '').strip()
-    if thread_id:
-        existente = SolicitudPresupuesto.objects.filter(gmail_thread_id=thread_id).first()
-        if existente:
-            return JsonResponse(_payload_solicitud(existente, duplicada=True))
-
     nombre_cliente = (data.get('nombre_cliente') or '').strip()[:200]
     email = (data.get('email') or '').strip()[:254]
     telefono = (data.get('telefono') or '').strip()[:50]
     mensaje = data.get('mensaje') or ''
 
-    original = buscar_reenvio(email, telefono)
-    if original:
-        if mensaje.strip() and mensaje.strip() != original.mensaje.strip():
-            fecha = timezone.localtime().strftime('%d/%m %H:%M')
-            nota = f'Reenvío del cliente ({fecha}): {mensaje.strip()}'
-            original.notas = f'{original.notas}\n{nota}'.strip()
-            original.save(update_fields=['notas', 'updated_at'])
-        return JsonResponse(_payload_solicitud(original, duplicada=True))
+    with transaction.atomic():
+        # Primero el lock, antes de cualquier lectura (ver bloquear_reparto).
+        bloquear_reparto()
 
-    solicitud = SolicitudPresupuesto(
-        nombre_cliente=nombre_cliente,
-        email=email,
-        telefono=telefono,
-        asunto=(data.get('asunto') or '').strip()[:300],
-        mensaje=mensaje,
-        gmail_thread_id=thread_id,
-        origen='email',
-    )
+        if thread_id:
+            existente = SolicitudPresupuesto.objects.filter(gmail_thread_id=thread_id).first()
+            if existente:
+                return JsonResponse(_payload_solicitud(existente, duplicada=True))
 
-    es_spam, motivo = clasificar_spam(
-        nombre_cliente=nombre_cliente, email=email, telefono=telefono, mensaje=mensaje,
-    )
-    if es_spam:
-        # Se guarda igual (queda visible en el panel para rescatarla si fue un falso
-        # positivo) pero NO se llama a asignar_siguiente_vendedor: el spam no le
-        # gasta el turno de la rotación a nadie.
-        solicitud.estado = SolicitudPresupuesto.ESTADO_DESCARTADA
-        solicitud.notas = f'Descartada automáticamente ({motivo}).'
-    else:
-        vendedor = asignar_siguiente_vendedor()
-        if vendedor:
-            solicitud.vendedor = vendedor
-            solicitud.estado = SolicitudPresupuesto.ESTADO_ASIGNADA
-            solicitud.fecha_asignacion = timezone.now()
+        original = buscar_reenvio(email, telefono)
+        if original:
+            if mensaje.strip() and mensaje.strip() != original.mensaje.strip():
+                fecha = timezone.localtime().strftime('%d/%m %H:%M')
+                nota = f'Reenvío del cliente ({fecha}): {mensaje.strip()}'
+                original.notas = f'{original.notas}\n{nota}'.strip()
+                original.save(update_fields=['notas', 'updated_at'])
+            return JsonResponse(_payload_solicitud(original, duplicada=True))
+
+        solicitud = SolicitudPresupuesto(
+            nombre_cliente=nombre_cliente,
+            email=email,
+            telefono=telefono,
+            asunto=(data.get('asunto') or '').strip()[:300],
+            mensaje=mensaje,
+            gmail_thread_id=thread_id,
+            origen='email',
+        )
+
+        es_spam, motivo = clasificar_spam(
+            nombre_cliente=nombre_cliente, email=email, telefono=telefono, mensaje=mensaje,
+        )
+        if es_spam:
+            # Se guarda igual (queda visible en el panel para rescatarla si fue un falso
+            # positivo) pero NO se llama a asignar_siguiente_vendedor: el spam no le
+            # gasta el turno de la rotación a nadie.
+            solicitud.estado = SolicitudPresupuesto.ESTADO_DESCARTADA
+            solicitud.notas = f'Descartada automáticamente ({motivo}).'
         else:
-            solicitud.estado = SolicitudPresupuesto.ESTADO_SIN_ASIGNAR
-    solicitud.save()
+            vendedor = asignar_siguiente_vendedor()
+            if vendedor:
+                solicitud.vendedor = vendedor
+                solicitud.estado = SolicitudPresupuesto.ESTADO_ASIGNADA
+                solicitud.fecha_asignacion = timezone.now()
+            else:
+                solicitud.estado = SolicitudPresupuesto.ESTADO_SIN_ASIGNAR
+        solicitud.save()
 
     if solicitud.vendedor_id and solicitud.estado == SolicitudPresupuesto.ESTADO_ASIGNADA:
         crear_aviso(

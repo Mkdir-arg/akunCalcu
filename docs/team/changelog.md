@@ -14,6 +14,12 @@
 
 ---
 
+## 2026-12-10 — FIX-034: formulario enviado dos veces en el mismo minuto
+
+Si el cliente manda el formulario dos veces seguidas y los dos mails llegan juntos, el pedido ya no se reparte a las dos vendedoras: las altas se procesan de a una y la segunda copia se suma a la primera.
+
+---
+
 ## 2026-11-20 — FIX-033: formulario web sin consulta
 
 Si el cliente no escribe nada en la consulta, la solicitud igual trae nombre, email, teléfono y localidad (antes llegaba vacía).

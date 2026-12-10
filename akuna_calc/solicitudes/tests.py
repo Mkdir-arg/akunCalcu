@@ -1,9 +1,11 @@
 import json
 from datetime import timedelta
 import os
+from unittest import skipUnless
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.db import connection
+from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -243,6 +245,95 @@ class ApiCrearReenvioTests(BaseSolicitudesTest):
         self.api_post('solicitudes:api_crear', dict(vacio, gmail_thread_id='t-1'))
         r2 = self.api_post('solicitudes:api_crear', dict(vacio, gmail_thread_id='t-2'))
         self.assertFalse(r2.json()['duplicada'])
+
+
+class ApiCrearConcurrenciaTests(BaseSolicitudesTest):
+    """FIX-034: n8n manda en paralelo los mails de un mismo poll. Si buscar_reenvio()
+    corre antes del lock, dos envíos del formulario no se ven entre sí."""
+
+    def test_el_lock_se_toma_antes_de_buscar_reenvio(self):
+        from unittest.mock import patch
+        from . import views
+
+        orden = []
+        bloquear_real, buscar_real = views.bloquear_reparto, views.buscar_reenvio
+
+        def bloquear(*a, **kw):
+            orden.append('lock')
+            return bloquear_real(*a, **kw)
+
+        def buscar(*a, **kw):
+            orden.append('buscar_reenvio')
+            return buscar_real(*a, **kw)
+
+        self.crear_vendedor('v1')
+        with patch.object(views, 'bloquear_reparto', side_effect=bloquear), \
+                patch.object(views, 'buscar_reenvio', side_effect=buscar):
+            self.api_post('solicitudes:api_crear', {
+                'nombre_cliente': 'Cliente Prueba', 'email': 'cliente.prueba@example.com',
+                'telefono': '1100000000', 'gmail_thread_id': 't-1',
+            })
+        self.assertEqual(orden[:2], ['lock', 'buscar_reenvio'])
+
+
+@skipUnless(connection.vendor == 'mysql', 'select_for_update solo bloquea en MySQL')
+class ApiCrearCarreraMySQLTests(TransactionTestCase):
+    """FIX-034, caso real (solicitudes 449/450): el mismo formulario enviado dos veces
+    llega en el mismo poll y n8n hace los dos POST a la vez."""
+
+    setUp = BaseSolicitudesTest.setUp
+    crear_vendedor = BaseSolicitudesTest.crear_vendedor
+
+    def test_dos_envios_simultaneos_quedan_en_una_sola_solicitud(self):
+        import threading
+        import time
+        from unittest.mock import patch
+        from django.db import close_old_connections
+        from django.test import Client
+        from . import views
+
+        self.crear_vendedor('v1')
+        self.crear_vendedor('v2')
+        buscar_real = views.buscar_reenvio
+
+        def buscar_lento(*a, **kw):
+            # Ensancha la ventana: sin el lock, las dos copias terminan de buscar
+            # antes de que ninguna guarde.
+            resultado = buscar_real(*a, **kw)
+            time.sleep(0.5)
+            return resultado
+
+        pedido = {
+            'nombre_cliente': 'Cliente Prueba', 'email': 'cliente.prueba@example.com',
+            'telefono': '1100000000', 'mensaje': 'Costo de las ventanas',
+        }
+        largada = threading.Barrier(2)
+        respuestas = []
+
+        def enviar(thread_id):
+            try:
+                largada.wait()
+                resp = Client().post(
+                    reverse('solicitudes:api_crear'),
+                    data=json.dumps(dict(pedido, gmail_thread_id=thread_id)),
+                    content_type='application/json', HTTP_X_BOT_SECRET=SECRET,
+                )
+                respuestas.append(resp.json())
+            finally:
+                close_old_connections()
+                connection.close()
+
+        with patch.object(views, 'buscar_reenvio', side_effect=buscar_lento):
+            hilos = [threading.Thread(target=enviar, args=(t,)) for t in ('t-a', 't-b')]
+            for h in hilos:
+                h.start()
+            for h in hilos:
+                h.join(timeout=30)
+
+        self.assertEqual(len(respuestas), 2)
+        self.assertEqual(SolicitudPresupuesto.objects.count(), 1)
+        self.assertEqual(sum(1 for r in respuestas if r['notificar']), 1)
+        self.assertEqual(sum(1 for r in respuestas if r['duplicada']), 1)
 
 
 class ClasificadorSpamTests(TestCase):
