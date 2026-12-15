@@ -179,3 +179,25 @@ class EventoAgenda(models.Model):
         if url:
             partes.append(f"🗺️ {url}")
         return "\n".join(partes)
+
+
+class NotaAgenda(models.Model):
+    """Anotador personal de cada usuaria en la Agenda: no va al calendario ni manda WhatsApp."""
+
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='notas_agenda', verbose_name="Autora",
+    )
+    texto = models.TextField(verbose_name="Nota")
+    hecha = models.BooleanField(default=False, verbose_name="Hecha")
+    creado_en = models.DateTimeField(auto_now_add=True, verbose_name="Creada")
+    actualizado_en = models.DateTimeField(auto_now=True, verbose_name="Actualizada")
+
+    class Meta:
+        verbose_name = "Nota de agenda"
+        verbose_name_plural = "Notas de agenda"
+        ordering = ['hecha', '-creado_en', '-pk']
+
+    def __str__(self):
+        texto = self.texto if len(self.texto) <= 40 else self.texto[:39] + '…'
+        return f"{self.autor}: {texto}"

@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from comercial.models import Cliente, Cuenta
 from gastos_diarios.models import NumeroAutorizado
 
-from .models import EventoAgenda
+from .models import EventoAgenda, NotaAgenda
 
 
 User = get_user_model()
@@ -61,3 +61,23 @@ class EventoAgendaForm(forms.ModelForm):
         if not destinatarios:
             raise forms.ValidationError("Elegí al menos un destinatario.")
         return destinatarios
+
+
+class NotaAgendaForm(forms.ModelForm):
+    LARGO_MAXIMO = 1000
+
+    texto = forms.CharField(
+        max_length=LARGO_MAXIMO,
+        error_messages={
+            'required': "Escribí algo en la nota.",
+            'max_length': f"La nota puede tener hasta {LARGO_MAXIMO} caracteres.",
+        },
+        widget=forms.Textarea(attrs={
+            'class': 'input', 'rows': 2,
+            'placeholder': 'Ej: pedir precio de herrajes a Luzo',
+        }),
+    )
+
+    class Meta:
+        model = NotaAgenda
+        fields = ['texto']

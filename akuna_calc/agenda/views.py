@@ -1,21 +1,26 @@
 import calendar as _calendar
 import json
 import os
+from urllib.parse import quote
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import JsonResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, UpdateView
 
-from .forms import EventoAgendaForm
-from .models import EventoAgenda
+from .forms import EventoAgendaForm, NotaAgendaForm
+from .models import EventoAgenda, NotaAgenda
 
+
+# Las pendientes se muestran todas; de las hechas, solo las más nuevas.
+NOTAS_HECHAS_VISIBLES = 20
 
 NOMBRES_MES = [
     '', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -153,7 +158,69 @@ def calendario(request):
             'nombre_mes_dia': NOMBRES_MES[fecha_ref.month],
         })
 
+    mis_notas = NotaAgenda.objects.filter(autor=request.user)
+    pendientes = list(mis_notas.filter(hecha=False))
+    hechas = list(mis_notas.filter(hecha=True)[:NOTAS_HECHAS_VISIBLES])
+    ctx['notas'] = pendientes + hechas
+    ctx['notas_pendientes'] = len(pendientes)
+    ctx['hechas_ocultas'] = max(mis_notas.filter(hecha=True).count() - NOTAS_HECHAS_VISIBLES, 0)
+    ctx['nota_form'] = NotaAgendaForm()
+    ctx['volver'] = request.get_full_path()
+    ctx['volver_q'] = quote(ctx['volver'], safe='/')
     return render(request, 'agenda/evento_calendar.html', ctx)
+
+
+def _volver_a_agenda(request):
+    # El kebab de borrado hace POST sin campos propios: `next` llega en la URL.
+    destino = request.POST.get('next') or request.GET.get('next', '')
+    if destino and url_has_allowed_host_and_scheme(
+        destino, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
+    ):
+        return redirect(destino)
+    return redirect('agenda:calendario')
+
+
+@login_required
+@require_POST
+def nota_crear(request):
+    form = NotaAgendaForm(request.POST)
+    if form.is_valid():
+        nota = form.save(commit=False)
+        nota.autor = request.user
+        nota.save()
+    else:
+        messages.error(request, form.errors['texto'][0])
+    return _volver_a_agenda(request)
+
+
+@login_required
+@require_POST
+def nota_editar(request, pk):
+    nota = get_object_or_404(NotaAgenda, pk=pk, autor=request.user)
+    form = NotaAgendaForm(request.POST, instance=nota)
+    if form.is_valid():
+        form.save()
+    else:
+        messages.error(request, form.errors['texto'][0])
+    return _volver_a_agenda(request)
+
+
+@login_required
+@require_POST
+def nota_hecha(request, pk):
+    nota = get_object_or_404(NotaAgenda, pk=pk, autor=request.user)
+    nota.hecha = not nota.hecha
+    nota.save(update_fields=['hecha', 'actualizado_en'])
+    return _volver_a_agenda(request)
+
+
+@login_required
+@require_POST
+def nota_eliminar(request, pk):
+    nota = get_object_or_404(NotaAgenda, pk=pk, autor=request.user)
+    nota.delete()
+    messages.success(request, "Nota eliminada.")
+    return _volver_a_agenda(request)
 
 
 @login_required

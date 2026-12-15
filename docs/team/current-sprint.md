@@ -35,6 +35,7 @@ Presupuestos y filtros de Ventas siempre visibles. Deja listas las piezas que us
 | US-075 | Sección «Agente»: configuración del asistente de clientes (REQ-075, Etapa 1a) | ✅ Completado | Fuera de plan; FEAT-058 / ADR-032. Migración `agente/0001`. Falta probar en el navegador. Sigue la Etapa 1b |
 | US-076 | Simulador de conversación del agente (REQ-076) | ✅ Completado | Fuera de plan; FEAT-059 / ADR-033. Migración `agente/0002`. Falta cargar `OPENAI_API_KEY` en Railway y probar contra OpenAI |
 | US-077 | Pedidos al desarrollo (tickets) en Novedades (REQ-077) | ✅ Completado | Fuera de plan; FEAT-060. Migración `novedades/0002`. Probado en el navegador (admin y vendedor) |
+| US-079 | Notas propias en la Agenda (REQ-079, pedido #3 de Romina) | ✅ Completado | Fuera de plan; FEAT-061. Migración `agenda/0008`. Probado en navegador local; falta deploy y avisarle a Romina |
 
 ## Items completados (sprints anteriores)
 

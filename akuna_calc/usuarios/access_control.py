@@ -327,7 +327,8 @@ _register_route('configuracion.general', 'configuracion-hora-hombre')
 _register_route('gastos_diarios.view', 'gastos_diarios:aprobar', 'gastos_diarios:rechazar', 'gastos_diarios:eliminar')
 _register_route('gastos_diarios.numeros', 'gastos_diarios:numero_create', 'gastos_diarios:numero_edit', 'gastos_diarios:numero_delete')
 
-_register_route('agenda.view', 'agenda:calendario', 'agenda:crear', 'agenda:editar', 'agenda:eliminar', 'agenda:cliente_info')
+_register_route('agenda.view', 'agenda:calendario', 'agenda:crear', 'agenda:editar', 'agenda:eliminar', 'agenda:cliente_info',
+                'agenda:nota_crear', 'agenda:nota_editar', 'agenda:nota_hecha', 'agenda:nota_eliminar')
 
 _register_route('solicitudes.view', 'solicitudes:lista', 'solicitudes:marcar_contestada', 'solicitudes:reasignar')
 _register_route('agente.horario', 'agente:franja_crear', 'agente:franja_editar', 'agente:franja_eliminar', 'agente:dia_cerrado_crear', 'agente:dia_cerrado_eliminar')

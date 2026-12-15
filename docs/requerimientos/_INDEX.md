@@ -98,3 +98,4 @@
 | [REQ-076](./REQ-076-simulador-conversacion-agente.md) | Simulador de conversación del agente (chat de prueba con la configuración real) | Implementado | 2026-11-11 | [FEAT-059](../features/FEAT-059-simulador-conversacion-agente.md) |
 | [REQ-077](./REQ-077-pedidos-al-desarrollo.md) | Pedidos al desarrollo (tickets) dentro de Novedades: el usuario levanta, el admin comenta y cambia el estado | Implementado | 2026-11-16 | [FEAT-060](../features/FEAT-060-pedidos-al-desarrollo.md) |
 | [REQ-078](./REQ-078-asistente-consultas-whatsapp.md) | Asistente de consultas por WhatsApp con Claude: los números del resumen preguntan (texto o audio) y responde con datos de la base | En desarrollo | 2026-11-28 | — |
+| [REQ-079](./REQ-079-notas-propias-agenda.md) | Notas propias en la Agenda: anotador personal de cada usuaria, separado de los eventos y sin WhatsApp | Implementado | 2026-12-15 | [FEAT-061](../features/FEAT-061-notas-propias-agenda.md) |

@@ -19,7 +19,8 @@
     </div>
 </div>
 
-<section class="card card-pad" data-live="eventos">
+<div class="grid gap-4 items-start xl:grid-cols-[minmax(0,1fr)_19rem]">
+<section class="card card-pad min-w-0" data-live="eventos">
 
     {# ===================== VISTA MES ===================== #}
     {% if escala == 'mes' %}
@@ -178,4 +179,34 @@
     {% endif %}
 
 </section>
+
+{% include 'agenda/_notas.html' %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Editar una nota en el lugar: el texto se cambia por su formulario.
+document.addEventListener('click', function (e) {
+    var item = e.target.closest('[data-nota]');
+    if (!item) { return; }
+    var abrir = e.target.closest('[data-nota-editar]');
+    var cancelar = e.target.closest('[data-nota-cancelar]');
+    if (!abrir && !cancelar) { return; }
+    var vista = item.querySelector('[data-nota-editar]');
+    var fecha = vista.nextElementSibling;
+    var form = item.querySelector('[data-nota-form]');
+    vista.classList.toggle('hidden', !!abrir);
+    fecha.classList.toggle('hidden', !!abrir);
+    form.classList.toggle('hidden', !abrir);
+    form.classList.toggle('flex', !!abrir);
+    if (abrir) {
+        var area = form.querySelector('textarea');
+        area.focus();
+        area.setSelectionRange(area.value.length, area.value.length);
+    } else {
+        vista.focus();
+    }
+});
+</script>
 {% endblock %}

@@ -51,6 +51,7 @@ Origen: documento de requerimientos funcionales de Akun. Plan, orden y piezas co
 | US-070 | Como responsable de fábrica, quiero elegir varios pedidos liberados y que el sistema calcule cómo cortar los perfiles de marco en barras para usar menos aluminio y darle al que corta una planilla clara (FEAT-054) | Grande ✅ |
 | US-071 | Como dirección, quiero recibir por WhatsApp el resumen del día (lunes a viernes) y de la semana (sábado) con presupuestos, ventas, fábrica, agenda, solicitudes y actividad del equipo, para saber cómo va el negocio sin entrar al sistema (FEAT-055) | Mediano ✅ |
 | US-077 | Como usuario de AkunCalcu, quiero levantar pedidos al desarrollo (título, etiqueta y comentario) desde Novedades para que el administrador los reciba, me responda y yo vea en qué estado está cada uno (FEAT-060) | Mediano ✅ |
+| US-079 | Como usuaria de la oficina, quiero anotar mis propias notas en un apartado de la Agenda, separado de los eventos, para tener a mano mis pendientes sin cargar un evento ni mandar recordatorios (FEAT-061) | Pequeño ✅ |
 | US-072 | Como dirección, quiero asignar tareas a los empleados con responsable, fecha límite y estado, para que nada encargado se pierda y se sume al resumen (REQ-072) | Mediano |
 
 ---

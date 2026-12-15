@@ -14,6 +14,12 @@
 
 ---
 
+## 2026-12-15 — FEAT-061: notas propias en la Agenda
+
+En la Agenda hay un panel «Mis notas»: cada usuaria anota sus pendientes sin cargar un evento. Puede editarlas, tildarlas como hechas y borrarlas. Solo las ve ella, no mandan WhatsApp y no entran en el resumen. Se muestran todas las pendientes y las últimas 20 hechas. Pedido #3 de Romina (REQ-079).
+
+---
+
 ## 2026-12-10 — FIX-034: formulario enviado dos veces en el mismo minuto
 
 Si el cliente manda el formulario dos veces seguidas y los dos mails llegan juntos, el pedido ya no se reparte a las dos vendedoras: las altas se procesan de a una y la segunda copia se suma a la primera.

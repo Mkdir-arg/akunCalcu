@@ -374,3 +374,159 @@ class EventoViewsTests(TestCase):
             modules = build_sidebar_modules(self.user, route)
             agenda_mod = next(m for m in modules if m['label'] == 'Agenda')
             self.assertTrue(agenda_mod['active'], route)
+
+
+class NotaAgendaModelTests(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='romina', password='pass1234')
+
+    def test_str_muestra_autora_y_texto(self):
+        from .models import NotaAgenda
+        nota = NotaAgenda.objects.create(autor=self.user, texto='Llamar a Pérez por el vidrio')
+        self.assertIn('romina', str(nota))
+        self.assertIn('Llamar a Pérez', str(nota))
+
+    def test_nueva_nota_queda_pendiente(self):
+        from .models import NotaAgenda
+        nota = NotaAgenda.objects.create(autor=self.user, texto='Pedir precio de herrajes')
+        self.assertFalse(nota.hecha)
+
+    def test_orden_pendientes_primero_y_mas_nuevas_arriba(self):
+        from .models import NotaAgenda
+        vieja = NotaAgenda.objects.create(autor=self.user, texto='vieja')
+        hecha = NotaAgenda.objects.create(autor=self.user, texto='hecha', hecha=True)
+        nueva = NotaAgenda.objects.create(autor=self.user, texto='nueva')
+        self.assertEqual(list(NotaAgenda.objects.all()), [nueva, vieja, hecha])
+
+
+class NotaAgendaViewsTests(TestCase):
+
+    def setUp(self):
+        from .models import NotaAgenda
+        self.Nota = NotaAgenda
+        self.user = User.objects.create_user(username='romina', password='pass1234', is_staff=True)
+        self.otra = User.objects.create_user(username='laura', password='pass1234', is_staff=True)
+        self.mia = NotaAgenda.objects.create(autor=self.user, texto='Mi nota')
+        self.ajena = NotaAgenda.objects.create(autor=self.otra, texto='Nota de Laura')
+
+    def _login(self):
+        self.client.login(username='romina', password='pass1234')
+
+    def test_crear_sin_login_redirige_y_no_crea(self):
+        resp = self.client.post(reverse('agenda:nota_crear'), {'texto': 'x'})
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('/login/', resp.url)
+        self.assertFalse(self.Nota.objects.filter(texto='x').exists())
+
+    def test_crear_guarda_con_la_autora_y_vuelve_a_la_vista(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_crear'), {
+            'texto': 'Pedir precio de herrajes', 'next': '/agenda/?escala=semana',
+        })
+        self.assertRedirects(resp, '/agenda/?escala=semana', fetch_redirect_response=False)
+        nota = self.Nota.objects.get(texto='Pedir precio de herrajes')
+        self.assertEqual(nota.autor, self.user)
+
+    def test_crear_con_texto_vacio_no_crea(self):
+        self._login()
+        antes = self.Nota.objects.count()
+        resp = self.client.post(reverse('agenda:nota_crear'), {'texto': '   '})
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(self.Nota.objects.count(), antes)
+
+    def test_next_externo_vuelve_al_calendario(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_crear'), {
+            'texto': 'Nota', 'next': 'https://malicioso.example/',
+        })
+        self.assertRedirects(resp, reverse('agenda:calendario'), fetch_redirect_response=False)
+
+    def test_get_no_permitido(self):
+        self._login()
+        self.assertEqual(self.client.get(reverse('agenda:nota_crear')).status_code, 405)
+        self.assertEqual(self.client.get(reverse('agenda:nota_eliminar', args=[self.mia.pk])).status_code, 405)
+
+    def test_editar_propia(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_editar', args=[self.mia.pk]), {'texto': 'Texto nuevo'})
+        self.assertEqual(resp.status_code, 302)
+        self.mia.refresh_from_db()
+        self.assertEqual(self.mia.texto, 'Texto nuevo')
+
+    def test_editar_ajena_da_404(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_editar', args=[self.ajena.pk]), {'texto': 'hackeo'})
+        self.assertEqual(resp.status_code, 404)
+        self.ajena.refresh_from_db()
+        self.assertEqual(self.ajena.texto, 'Nota de Laura')
+
+    def test_marcar_y_desmarcar_hecha(self):
+        self._login()
+        url = reverse('agenda:nota_hecha', args=[self.mia.pk])
+        self.client.post(url)
+        self.mia.refresh_from_db()
+        self.assertTrue(self.mia.hecha)
+        self.client.post(url)
+        self.mia.refresh_from_db()
+        self.assertFalse(self.mia.hecha)
+
+    def test_marcar_ajena_da_404(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_hecha', args=[self.ajena.pk]))
+        self.assertEqual(resp.status_code, 404)
+        self.ajena.refresh_from_db()
+        self.assertFalse(self.ajena.hecha)
+
+    def test_eliminar_propia(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_eliminar', args=[self.mia.pk]))
+        self.assertEqual(resp.status_code, 302)
+        self.assertFalse(self.Nota.objects.filter(pk=self.mia.pk).exists())
+
+    def test_eliminar_ajena_da_404(self):
+        self._login()
+        resp = self.client.post(reverse('agenda:nota_eliminar', args=[self.ajena.pk]))
+        self.assertEqual(resp.status_code, 404)
+        self.assertTrue(self.Nota.objects.filter(pk=self.ajena.pk).exists())
+
+    def test_calendario_muestra_solo_mis_notas(self):
+        self._login()
+        for escala in ('dia', 'semana', 'mes'):
+            resp = self.client.get(reverse('agenda:calendario'), {'escala': escala})
+            self.assertContains(resp, 'Mis notas', msg_prefix=escala)
+            self.assertContains(resp, 'Mi nota', msg_prefix=escala)
+            self.assertNotContains(resp, 'Nota de Laura', msg_prefix=escala)
+
+    def test_rutas_de_notas_exigen_acceso_a_agenda(self):
+        from usuarios.access_control import ROUTE_ACCESS_MAP
+        for ruta in ('agenda:nota_crear', 'agenda:nota_editar', 'agenda:nota_hecha', 'agenda:nota_eliminar'):
+            self.assertIn('agenda.view', ROUTE_ACCESS_MAP.get(ruta, []), ruta)
+
+    def test_eliminar_desde_kebab_vuelve_a_la_vista_por_query(self):
+        self._login()
+        url = reverse('agenda:nota_eliminar', args=[self.mia.pk]) + '?next=/agenda/%3Fescala%3Ddia'
+        resp = self.client.post(url)
+        self.assertRedirects(resp, '/agenda/?escala=dia', fetch_redirect_response=False)
+
+    def test_nota_de_mas_de_1000_caracteres_no_se_guarda(self):
+        self._login()
+        antes = self.Nota.objects.count()
+        self.client.post(reverse('agenda:nota_crear'), {'texto': 'x' * 1001})
+        self.assertEqual(self.Nota.objects.count(), antes)
+        self.client.post(reverse('agenda:nota_editar', args=[self.mia.pk]), {'texto': 'x' * 1001})
+        self.mia.refresh_from_db()
+        self.assertEqual(self.mia.texto, 'Mi nota')
+
+    def test_muestra_todas_las_pendientes_y_solo_las_ultimas_20_hechas(self):
+        self.mia.delete()
+        hechas = [self.Nota.objects.create(autor=self.user, texto=f'hecha {i}', hecha=True) for i in range(25)]
+        pendientes = [self.Nota.objects.create(autor=self.user, texto=f'pendiente {i}') for i in range(22)]
+        self._login()
+        resp = self.client.get(reverse('agenda:calendario'))
+        notas = resp.context['notas']
+        self.assertEqual([n for n in notas if not n.hecha], list(reversed(pendientes)))
+        self.assertEqual([n for n in notas if n.hecha], list(reversed(hechas))[:20])
+        self.assertEqual(resp.context['notas_pendientes'], 22)
+        self.assertEqual(resp.context['hechas_ocultas'], 5)
+        self.assertContains(resp, '5 notas hechas más viejas no se muestran')

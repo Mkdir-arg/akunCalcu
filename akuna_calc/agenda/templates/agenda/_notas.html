@@ -1,0 +1,60 @@
+{% comment %}
+Panel «Mis notas» (REQ-079): anotador personal de cada usuaria. No es un evento: no va al
+calendario ni manda WhatsApp. Recibe `notas` (todas las pendientes + las últimas 20 hechas), `notas_pendientes`, `hechas_ocultas`, `nota_form`, `volver` (URL a la que regresar)
+y `volver_q` (la misma, codificada para ir en `?next=` del kebab de borrado).
+{% endcomment %}
+<aside class="card card-pad" aria-labelledby="mis-notas-titulo">
+    <div class="flex items-baseline justify-between gap-2">
+        <h2 id="mis-notas-titulo" class="strong text-lg">Mis notas</h2>
+        {% if notas_pendientes %}<span class="text-xs muted num">{{ notas_pendientes }} pendiente{{ notas_pendientes|pluralize }}</span>{% endif %}
+    </div>
+    <p class="text-xs muted mt-1">Solo las ves vos. No mandan recordatorios.</p>
+
+    <form method="post" action="{% url 'agenda:nota_crear' %}" class="mt-3 flex flex-col gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ volver }}">
+        <label for="{{ nota_form.texto.id_for_label }}" class="sr-only">Nueva nota</label>
+        {{ nota_form.texto }}
+        <button type="submit" class="btn btn-secondary btn-sm self-end"><i class="fas fa-plus"></i>Agregar nota</button>
+    </form>
+
+    {% if notas %}
+    <ul class="mt-4 flex flex-col divide-y divide-line xl:max-h-[34rem] xl:overflow-y-auto">
+        {% for nota in notas %}
+        <li class="py-2 flex items-start gap-2" data-nota>
+            <form method="post" action="{% url 'agenda:nota_hecha' nota.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ volver }}">
+                <button type="submit" class="btn btn-ghost btn-sm btn-icon" aria-pressed="{{ nota.hecha|yesno:'true,false' }}"
+                        aria-label="{% if nota.hecha %}Volver a pendiente{% else %}Marcar como hecha{% endif %}">
+                    <i class="{% if nota.hecha %}fas fa-square-check text-accent{% else %}far fa-square{% endif %}"></i>
+                </button>
+            </form>
+
+            <div class="flex-1 min-w-0">
+                <button type="button" class="block w-full text-left text-sm whitespace-pre-line break-words {% if nota.hecha %}line-through muted{% else %}text-ink{% endif %}"
+                        data-nota-editar aria-label="Editar nota: {{ nota.texto|truncatechars:40 }}">{{ nota.texto }}</button>
+                <p class="text-[11px] muted mt-0.5">{{ nota.creado_en|date:'d/m H:i' }}</p>
+
+                <form method="post" action="{% url 'agenda:nota_editar' nota.pk %}" class="hidden flex-col gap-2" data-nota-form>
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ volver }}">
+                    <label for="nota-texto-{{ nota.pk }}" class="sr-only">Texto de la nota</label>
+                    <textarea id="nota-texto-{{ nota.pk }}" name="texto" class="input" rows="3" maxlength="1000" required>{{ nota.texto }}</textarea>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="btn btn-ghost btn-sm" data-nota-cancelar>Cancelar</button>
+                        <button type="submit" class="btn btn-secondary btn-sm">Guardar</button>
+                    </div>
+                </form>
+            </div>
+
+            {% url 'agenda:nota_eliminar' nota.pk as url_eliminar %}
+            {% include 'core/ui/kebab_menu.html' with kebab_label="Acciones de la nota" delete_url=url_eliminar|add:"?next="|add:volver_q delete_name="esta nota" only %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% if hechas_ocultas %}<p class="text-xs muted mt-2">{{ hechas_ocultas }} nota{{ hechas_ocultas|pluralize }} hecha{{ hechas_ocultas|pluralize }} más vieja{{ hechas_ocultas|pluralize }} no se muestra{{ hechas_ocultas|pluralize:"n" }}.</p>{% endif %}
+    {% else %}
+    <p class="text-sm muted mt-4">Todavía no tenés notas. Anotá acá lo que no necesita fecha ni aviso.</p>
+    {% endif %}
+</aside>
