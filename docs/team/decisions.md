@@ -16,6 +16,23 @@
 
 ---
 
+## ADR-034: Ingresos previstos por colocaciones = saldo actual de la venta vinculada
+**Fecha**: 2026-12-15
+**Estado**: Activo
+
+**Contexto**: REQ-080 pide los ingresos previstos de la semana a partir de las colocaciones agendadas. Las colocaciones no tenían relación con la venta: el número de pedido que se escribe en la agenda es una numeración propia que no coincide con `Venta.numero_pedido` (en prod, 0 de 114 colocaciones vinculables solas).
+
+**Decisión**:
+- `EventoAgenda.venta`: FK opcional a `comercial.Venta` con `SET_NULL`, cargada a mano desde el formulario.
+- El monto es el **saldo actual** de la venta, calculado al mostrar el reporte; no se guarda un monto previsto.
+- Una venta suma una sola vez por semana; un saldo a favor cuenta 0; ventas borradas y colocaciones canceladas o inactivas no suman.
+- El campo solo lo ve quien tiene acceso a `comercial.ventas` (muestra saldos); el reporte tiene su propio permiso `reportes.colocaciones`.
+- El cálculo vive en `agenda/reportes.py`, separado de la vista.
+
+**Consecuencias**: El total depende de que la oficina vincule las colocaciones y cargue los pagos; por eso la pantalla muestra cuántas colocaciones no tienen venta y aclara «según los pagos cargados». Si una venta se cobra en dos colocaciones de semanas distintas, cada semana muestra el saldo completo.
+
+---
+
 ## ADR-033: El motor de conversación del agente vive en Django; n8n solo transporta mensajes
 **Fecha**: 2026-11-11
 **Estado**: Activo (modifica el diseño original de REQ-075, que lo ubicaba en un Agent de n8n)

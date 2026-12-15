@@ -57,6 +57,10 @@ class EventoAgenda(models.Model):
         'comercial.Cliente', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='eventos_agenda', verbose_name="Cliente",
     )
+    venta = models.ForeignKey(
+        'comercial.Venta', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='colocaciones', verbose_name="Venta",
+    )
     colocador = models.ForeignKey(
         'comercial.Cuenta', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='eventos_agenda', verbose_name="Colocador",

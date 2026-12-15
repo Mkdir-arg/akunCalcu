@@ -530,3 +530,274 @@ class NotaAgendaViewsTests(TestCase):
         self.assertEqual(resp.context['notas_pendientes'], 22)
         self.assertEqual(resp.context['hechas_ocultas'], 5)
         self.assertContains(resp, '5 notas hechas más viejas no se muestran')
+
+
+
+# --- REQ-080: ingresos previstos por colocaciones ---------------------------
+
+from decimal import Decimal
+
+from comercial.models import Venta
+from usuarios.models import PerfilAccesoUsuario
+
+from .forms import EventoAgendaForm
+
+
+LUNES = date(2026, 12, 14)
+
+
+def _venta(numero, cliente, total, sena=0):
+    return Venta.objects.create(numero_pedido=numero, cliente=cliente, valor_total=total, sena=sena)
+
+
+def _colocacion(fecha, venta=None, titulo='Colocación', **extra):
+    datos = {'titulo': titulo, 'tipo': 'colocaciones', 'fecha_evento': fecha,
+             'hora_envio': time(8, 0), 'venta': venta}
+    datos.update(extra)
+    return EventoAgenda.objects.create(**datos)
+
+
+def _usuario_con_permisos(username, permisos):
+    u = User.objects.create_user(username=username, password='pass1234')
+    PerfilAccesoUsuario.objects.create(usuario=u, permisos=permisos)
+    return u
+
+
+class IngresosColocacionesCalculoTests(TestCase):
+
+    def setUp(self):
+        self.cliente = Cliente.objects.create(
+            nombre='Juan', apellido='Pérez', direccion='Calle 123', localidad='La Plata', telefono='2211234567',
+        )
+
+    def _calcular(self, fecha=LUNES):
+        from .reportes import ingresos_colocaciones
+        return ingresos_colocaciones(fecha)
+
+    def test_semana_va_de_lunes_a_sabado(self):
+        r = self._calcular()
+        self.assertEqual([d['fecha'] for d in r['dias']], [LUNES + timedelta(days=i) for i in range(6)])
+
+    def test_fecha_de_mitad_de_semana_se_lleva_al_lunes(self):
+        r = self._calcular(LUNES + timedelta(days=3))
+        self.assertEqual(r['lunes'], LUNES)
+
+    def test_total_suma_el_saldo_de_las_ventas_de_la_semana(self):
+        _colocacion(LUNES, _venta('PRES-1', self.cliente, 1000, sena=400))
+        _colocacion(LUNES + timedelta(days=5), _venta('PRES-2', self.cliente, 500))
+        r = self._calcular()
+        self.assertEqual(r['total'], Decimal('1100'))
+        self.assertEqual(r['dias'][0]['subtotal'], Decimal('600'))
+        self.assertEqual(r['dias'][5]['subtotal'], Decimal('500'))
+
+    def test_domingo_y_otras_semanas_no_entran(self):
+        _colocacion(LUNES + timedelta(days=6), _venta('PRES-1', self.cliente, 1000))
+        _colocacion(LUNES - timedelta(days=1), _venta('PRES-2', self.cliente, 1000))
+        _colocacion(LUNES + timedelta(days=7), _venta('PRES-3', self.cliente, 1000))
+        r = self._calcular()
+        self.assertEqual(r['total'], 0)
+        self.assertEqual(sum(len(d['filas']) for d in r['dias']), 0)
+
+    def test_colocacion_sin_venta_se_lista_y_no_suma(self):
+        e = _colocacion(LUNES + timedelta(days=1), titulo='Sin vincular')
+        r = self._calcular()
+        fila = r['dias'][1]['filas'][0]
+        self.assertEqual(fila['evento'], e)
+        self.assertIsNone(fila['venta'])
+        self.assertIsNone(fila['monto'])
+        self.assertEqual(r['sin_venta'], 1)
+        self.assertEqual(r['total'], 0)
+
+    def test_misma_venta_en_la_semana_suma_una_sola_vez(self):
+        v = _venta('PRES-1', self.cliente, 1000)
+        _colocacion(LUNES, v)
+        _colocacion(LUNES + timedelta(days=2), v)
+        r = self._calcular()
+        self.assertEqual(r['total'], Decimal('1000'))
+        self.assertFalse(r['dias'][0]['filas'][0]['ya_contada'])
+        segunda = r['dias'][2]['filas'][0]
+        self.assertTrue(segunda['ya_contada'])
+        self.assertIsNone(segunda['monto'])
+        self.assertEqual(r['dias'][2]['subtotal'], 0)
+
+    def test_cancelada_inactiva_y_otros_tipos_no_entran(self):
+        v = _venta('PRES-1', self.cliente, 1000)
+        _colocacion(LUNES, v, estado='cancelado')
+        _colocacion(LUNES, v, activo=False)
+        _colocacion(LUNES, v, tipo='mediciones')
+        r = self._calcular()
+        self.assertEqual(r['total'], 0)
+        self.assertEqual(len(r['dias'][0]['filas']), 0)
+
+    def test_colocacion_ya_avisada_si_entra(self):
+        _colocacion(LUNES, _venta('PRES-1', self.cliente, 1000), estado='enviado')
+        self.assertEqual(self._calcular()['total'], Decimal('1000'))
+
+    def test_venta_borrada_cuenta_como_sin_venta(self):
+        v = _venta('PRES-1', self.cliente, 1000)
+        v.deleted_at = timezone.now()
+        v.save()
+        _colocacion(LUNES, v)
+        r = self._calcular()
+        self.assertEqual(r['total'], 0)
+        self.assertEqual(r['sin_venta'], 1)
+        self.assertIsNone(r['dias'][0]['filas'][0]['venta'])
+
+    def test_filas_ordenadas_por_hora(self):
+        _colocacion(LUNES, titulo='Tarde', hora_evento=time(15, 0))
+        _colocacion(LUNES, titulo='Mañana', hora_evento=time(9, 0))
+        r = self._calcular()
+        self.assertEqual([f['evento'].titulo for f in r['dias'][0]['filas']], ['Mañana', 'Tarde'])
+
+    def test_venta_con_saldo_a_favor_no_resta_del_total(self):
+        pagada_de_mas = _venta('PRES-9', self.cliente, 100000, sena=150000)
+        self.assertLess(pagada_de_mas.saldo, 0)
+        _colocacion(LUNES, pagada_de_mas)
+        _colocacion(LUNES, _venta('PRES-10', self.cliente, 80000))
+        r = self._calcular()
+        self.assertEqual(r['total'], 80000)
+        self.assertEqual(r['dias'][0]['filas'][0]['monto'], 0)
+
+    def test_mostrar_el_cliente_del_evento_no_consulta_por_fila(self):
+        for _ in range(3):
+            _colocacion(LUNES, cliente=self.cliente)
+        with self.assertNumQueries(1):
+            r = self._calcular()
+            [f['evento'].cliente for d in r['dias'] for f in d['filas']]
+
+
+class EventoVentaTests(TestCase):
+
+    def setUp(self):
+        self.cliente = Cliente.objects.create(
+            nombre='Juan', apellido='Pérez', direccion='Calle 123', localidad='La Plata', telefono='2211234567',
+        )
+        self.num = NumeroAutorizado.objects.create(numero='5491155555555', activo=True)
+        self.admin = User.objects.create_user(username='jefa', password='pass1234', is_staff=True)
+
+    def test_borrar_fisicamente_la_venta_deja_la_colocacion_sin_venta(self):
+        # Venta.delete() es lógico; el SET_NULL cubre el borrado físico (queryset).
+        v = _venta('PRES-1', self.cliente, 1000)
+        e = _colocacion(LUNES, v)
+        Venta.objects.filter(pk=v.pk).delete()
+        e.refresh_from_db()
+        self.assertIsNone(e.venta)
+
+    def test_form_ofrece_ventas_con_saldo_y_no_borradas(self):
+        con_saldo = _venta('PRES-1', self.cliente, 1000)
+        pagada = _venta('PRES-2', self.cliente, 1000, sena=1000)
+        borrada = _venta('PRES-3', self.cliente, 1000)
+        borrada.deleted_at = timezone.now()
+        borrada.save()
+        qs = EventoAgendaForm(user=self.admin).fields['venta'].queryset
+        self.assertIn(con_saldo, qs)
+        self.assertNotIn(pagada, qs)
+        self.assertNotIn(borrada, qs)
+
+    def test_form_conserva_la_venta_ya_vinculada_aunque_este_pagada(self):
+        pagada = _venta('PRES-2', self.cliente, 1000, sena=1000)
+        e = _colocacion(LUNES, pagada)
+        qs = EventoAgendaForm(instance=e, user=self.admin).fields['venta'].queryset
+        self.assertIn(pagada, qs)
+
+    def test_etiqueta_de_la_venta_muestra_pedido_cliente_y_saldo(self):
+        v = _venta('PRES-1', self.cliente, 150000)
+        campo = EventoAgendaForm(user=self.admin).fields['venta']
+        self.assertEqual(campo.label_from_instance(v), 'PRES-1 · Juan Pérez · saldo $150.000,00')
+
+    def test_form_sin_acceso_a_ventas_no_tiene_el_campo(self):
+        u = _usuario_con_permisos('cristian', ['agenda.view'])
+        self.assertNotIn('venta', EventoAgendaForm(user=u).fields)
+
+    def test_crear_colocacion_con_venta(self):
+        v = _venta('PRES-1', self.cliente, 1000)
+        self.client.login(username='jefa', password='pass1234')
+        resp = self.client.post(reverse('agenda:crear'), {
+            'titulo': 'Colocación Pérez', 'tipo': 'colocaciones', 'fecha_evento': '2026-12-15',
+            'hora_envio': '09:00', 'anticipacion_dias': 0, 'destinatarios': [self.num.pk],
+            'activo': 'on', 'venta': v.pk,
+        })
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(EventoAgenda.objects.get(titulo='Colocación Pérez').venta, v)
+
+    def test_editar_sin_acceso_a_ventas_no_borra_el_vinculo(self):
+        v = _venta('PRES-1', self.cliente, 1000)
+        e = _colocacion(LUNES, v, titulo='Colocación Pérez')
+        e.destinatarios.add(self.num)
+        _usuario_con_permisos('cristian', ['agenda.view'])
+        self.client.login(username='cristian', password='pass1234')
+        resp = self.client.post(reverse('agenda:editar', args=[e.pk]), {
+            'titulo': 'Colocación Pérez editada', 'tipo': 'colocaciones', 'fecha_evento': '2026-12-14',
+            'hora_envio': '09:00', 'anticipacion_dias': 0, 'destinatarios': [self.num.pk], 'activo': 'on',
+        })
+        self.assertEqual(resp.status_code, 302)
+        e.refresh_from_db()
+        self.assertEqual(e.titulo, 'Colocación Pérez editada')
+        self.assertEqual(e.venta, v)
+
+
+class IngresosColocacionesViewTests(TestCase):
+
+    def setUp(self):
+        self.cliente = Cliente.objects.create(
+            nombre='Juan', apellido='Pérez', direccion='Calle 123', localidad='La Plata', telefono='2211234567',
+        )
+        self.admin = User.objects.create_user(username='jefa', password='pass1234', is_staff=True)
+        self.url = reverse('agenda:ingresos_colocaciones')
+
+    def test_url(self):
+        self.assertEqual(self.url, '/agenda/ingresos/')
+
+    def test_sin_login_redirige(self):
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('login', resp['Location'])
+
+    def test_muestra_total_y_colocaciones_de_la_semana(self):
+        _colocacion(LUNES, _venta('PRES-1', self.cliente, 150000), titulo='Colocación Pérez')
+        _colocacion(LUNES + timedelta(days=2), titulo='Colocación sin venta')
+        self.client.login(username='jefa', password='pass1234')
+        resp = self.client.get(self.url, {'fecha': '2026-12-16'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Colocación Pérez')
+        self.assertContains(resp, '150.000,00')
+        self.assertContains(resp, 'Colocación sin venta')
+        self.assertContains(resp, reverse('agenda:editar', args=[EventoAgenda.objects.get(titulo='Colocación sin venta').pk]))
+        self.assertContains(resp, 'según los pagos cargados')
+        self.assertEqual(resp.context['reporte']['lunes'], LUNES)
+
+    def test_navegacion_entre_semanas(self):
+        self.client.login(username='jefa', password='pass1234')
+        resp = self.client.get(self.url, {'fecha': '2026-12-16'})
+        self.assertContains(resp, '?fecha=2026-12-07')
+        self.assertContains(resp, '?fecha=2026-12-21')
+
+    def test_fecha_invalida_usa_la_semana_actual(self):
+        self.client.login(username='jefa', password='pass1234')
+        resp = self.client.get(self.url, {'fecha': 'basura'})
+        self.assertEqual(resp.status_code, 200)
+        hoy = timezone.localdate()
+        self.assertEqual(resp.context['reporte']['lunes'], hoy - timedelta(days=hoy.weekday()))
+
+    def test_sin_permiso_de_reporte_no_entra(self):
+        _usuario_con_permisos('cristian', ['agenda.view'])
+        self.client.login(username='cristian', password='pass1234')
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.status_code, 302)
+        self.assertNotIn('/agenda/ingresos/', resp['Location'])
+
+    def test_con_permiso_de_reporte_entra(self):
+        _usuario_con_permisos('vero', ['reportes.colocaciones'])
+        self.client.login(username='vero', password='pass1234')
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_ruta_registrada_en_permisos(self):
+        from usuarios.access_control import ROUTE_ACCESS_MAP
+        self.assertEqual(ROUTE_ACCESS_MAP['agenda:ingresos_colocaciones'], ['reportes.colocaciones'])
+
+    def test_agenda_muestra_el_boton_solo_con_permiso(self):
+        self.client.login(username='jefa', password='pass1234')
+        self.assertContains(self.client.get(reverse('agenda:calendario')), 'Ingresos previstos')
+        _usuario_con_permisos('cristian', ['agenda.view'])
+        self.client.login(username='cristian', password='pass1234')
+        self.assertNotContains(self.client.get(reverse('agenda:calendario')), 'Ingresos previstos')

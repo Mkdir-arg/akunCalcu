@@ -1,6 +1,7 @@
 import calendar as _calendar
 import json
 import os
+from datetime import date, timedelta
 from urllib.parse import quote
 
 from django.contrib import messages
@@ -15,8 +16,11 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, UpdateView
 
+from usuarios.access_control import user_has_route_access
+
 from .forms import EventoAgendaForm, NotaAgendaForm
 from .models import EventoAgenda, NotaAgenda
+from .reportes import ingresos_colocaciones as calcular_ingresos_colocaciones
 
 
 # Las pendientes se muestran todas; de las hechas, solo las más nuevas.
@@ -40,6 +44,11 @@ class EventoCreateView(LoginRequiredMixin, CreateView):
     template_name = 'agenda/evento_form.html'
     success_url = reverse_lazy('agenda:calendario')
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
+
     def form_valid(self, form):
         form.instance.created_by = self.request.user
         messages.success(self.request, "Evento agendado correctamente.")
@@ -56,6 +65,11 @@ class EventoUpdateView(LoginRequiredMixin, UpdateView):
     form_class = EventoAgendaForm
     template_name = 'agenda/evento_form.html'
     success_url = reverse_lazy('agenda:calendario')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user
+        return kwargs
 
     def form_valid(self, form):
         messages.success(self.request, "Evento actualizado correctamente.")
@@ -167,7 +181,26 @@ def calendario(request):
     ctx['nota_form'] = NotaAgendaForm()
     ctx['volver'] = request.get_full_path()
     ctx['volver_q'] = quote(ctx['volver'], safe='/')
+    ctx['ver_ingresos'] = user_has_route_access(request.user, 'agenda:ingresos_colocaciones')
     return render(request, 'agenda/evento_calendar.html', ctx)
+
+
+@login_required
+def ingresos_colocaciones(request):
+    hoy = timezone.localdate()
+    try:
+        fecha = date.fromisoformat(request.GET.get('fecha', ''))
+    except ValueError:
+        fecha = hoy
+    reporte = calcular_ingresos_colocaciones(fecha)
+    lunes = reporte['lunes']
+    return render(request, 'agenda/ingresos_colocaciones.html', {
+        'reporte': reporte,
+        'hoy': hoy,
+        'sem_prev': lunes - timedelta(days=7),
+        'sem_next': lunes + timedelta(days=7),
+        'es_esta_semana': lunes <= hoy <= lunes + timedelta(days=6),
+    })
 
 
 def _volver_a_agenda(request):

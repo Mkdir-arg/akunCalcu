@@ -14,6 +14,12 @@
 
 ---
 
+## 2026-12-15 — FEAT-062: ingresos previstos por colocaciones
+
+En la Agenda hay un botón «Ingresos previstos» con un reporte de lunes a sábado: lo que se espera cobrar en las colocaciones de la semana, que es el saldo actual de la venta de cada una. Para eso, las colocaciones tienen un campo «Venta» nuevo. Las que no tienen venta se marcan y no suman; una venta que se coloca en varios días suma una sola vez. Permiso nuevo «Ingresos por colocaciones» en Reportes. Pedido #2 de Romina (REQ-080).
+
+---
+
 ## 2026-12-15 — FEAT-061: notas propias en la Agenda
 
 En la Agenda hay un panel «Mis notas»: cada usuaria anota sus pendientes sin cargar un evento. Puede editarlas, tildarlas como hechas y borrarlas. Solo las ve ella, no mandan WhatsApp y no entran en el resumen. Se muestran todas las pendientes y las últimas 20 hechas. Pedido #3 de Romina (REQ-079).

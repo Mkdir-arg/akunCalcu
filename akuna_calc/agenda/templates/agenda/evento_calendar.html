@@ -15,6 +15,9 @@
             <a role="tab" href="?escala=semana{% if escala == 'semana' %}&fecha={{ lunes }}{% elif escala == 'dia' %}&fecha={{ fecha_dia }}{% endif %}" class="tab {% if escala == 'semana' %}on{% endif %}">Semana</a>
             <a role="tab" href="?escala=mes{% if escala == 'mes' %}&anio={{ anio }}&mes={{ mes }}{% endif %}" class="tab {% if escala == 'mes' %}on{% endif %}">Mes</a>
         </div>
+        {% if ver_ingresos %}
+        <a href="{% url 'agenda:ingresos_colocaciones' %}{% if escala == 'semana' %}?fecha={{ lunes|date:'Y-m-d' }}{% elif escala == 'dia' %}?fecha={{ fecha_dia|date:'Y-m-d' }}{% endif %}" class="btn btn-secondary"><i class="fas fa-sack-dollar"></i>Ingresos previstos</a>
+        {% endif %}
         <a href="{% url 'agenda:crear' %}" class="btn btn-primary"><i class="fas fa-plus"></i>Nuevo evento</a>
     </div>
 </div>

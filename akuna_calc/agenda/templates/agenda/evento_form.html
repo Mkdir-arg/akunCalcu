@@ -52,6 +52,16 @@
                     {% if form.colocador.errors %}<p class="field-error">{{ form.colocador.errors.0 }}</p>{% endif %}
                 </div>
 
+                {% if form.venta %}
+                <!-- Venta (solo Colocaciones): su saldo suma en Ingresos previstos -->
+                <div id="campo-venta" class="field hidden">
+                    <label for="{{ form.venta.id_for_label }}">Venta</label>
+                    {{ form.venta }}
+                    <p class="field-hint">{{ form.venta.help_text }}</p>
+                    {% if form.venta.errors %}<p class="field-error">{{ form.venta.errors.0 }}</p>{% endif %}
+                </div>
+                {% endif %}
+
                 <div class="field">
                     <label for="{{ form.fecha_evento.id_for_label }}">Fecha del evento <span class="text-danger">*</span></label>
                     {{ form.fecha_evento }}
@@ -184,6 +194,7 @@ function confirmarEliminacion(url, nombre) {
     const campoPedido   = document.getElementById('campo-numero-pedido');
     const campoTecnico  = document.getElementById('campo-tecnico');
     const campoColoc    = document.getElementById('campo-colocador');
+    const campoVenta    = document.getElementById('campo-venta');
     const secLlamar     = document.getElementById('seccion-llamar');
     const secUbicacion  = document.getElementById('seccion-ubicacion');
     const cliente       = document.getElementById('id_cliente');
@@ -204,6 +215,7 @@ function confirmarEliminacion(url, nombre) {
         if (campoTitulo)   campoTitulo.classList.toggle('md:col-span-2', !conPedido);
         if (campoTecnico)  campoTecnico.classList.toggle('hidden',  v !== 'mediciones');
         if (campoColoc)    campoColoc.classList.toggle('hidden',    v !== 'colocaciones');
+        if (campoVenta)    campoVenta.classList.toggle('hidden',    v !== 'colocaciones');
         if (secLlamar)     secLlamar.classList.toggle('hidden',     v !== 'llamar');
         if (secUbicacion)  secUbicacion.classList.toggle('hidden',  !['mediciones', 'colocaciones'].includes(v));
     }

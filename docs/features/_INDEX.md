@@ -67,6 +67,7 @@
 | [FEAT-059](./FEAT-059-simulador-conversacion-agente.md) | Simulador de conversación del agente: chat de prueba con la configuración real y «detrás de escena» (REQ-076) | Implementado | 2026-11-11 | Fuera de plan |
 | [FEAT-060](./FEAT-060-pedidos-al-desarrollo.md) | Pedidos al desarrollo (tickets) en Novedades: el usuario levanta, el admin comenta y cambia el estado (REQ-077) | Implementado | 2026-11-16 | Fuera de plan |
 | [FEAT-061](./FEAT-061-notas-propias-agenda.md) | Notas propias en la Agenda: anotador personal de cada usuaria, separado de los eventos y sin WhatsApp (REQ-079) | Implementado | 2026-12-15 | Fuera de plan; pedido #3 de Romina |
+| [FEAT-062](./FEAT-062-ingresos-previstos-colocaciones.md) | Ingresos previstos por colocaciones: reporte de lunes a sábado con el saldo de la venta vinculada a cada colocación (REQ-080) | Implementado | 2026-12-15 | Fuera de plan; pedido #2 de Romina |
 
 ---
 
@@ -94,4 +95,4 @@
 | `agente` | FEAT-058, FEAT-059 | 2026-11-11 |
 | `optimizador` | FEAT-054 | 2026-11-10 |
 | `resumenes` | FEAT-055 | 2026-11-10 |
-| `agenda` | FEAT-061 | 2026-12-15 |
+| `agenda` | FEAT-061, FEAT-062 | 2026-12-15 |

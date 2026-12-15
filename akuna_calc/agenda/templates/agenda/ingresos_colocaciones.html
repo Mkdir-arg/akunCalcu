@@ -1,0 +1,93 @@
+{% extends 'core/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Ingresos por colocaciones{% endblock %}
+
+{% block content %}
+{% url 'agenda:calendario' as url_agenda %}
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Ingresos previstos por colocaciones</h1>
+        <p class="page-sub">Saldo a cobrar de las ventas con colocación agendada, según los pagos cargados.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ url_agenda }}?escala=semana&fecha={{ reporte.lunes|date:'Y-m-d' }}" class="btn btn-secondary"><i class="fas fa-calendar-days"></i>Ver en la agenda</a>
+    </div>
+</div>
+
+<section class="card overflow-hidden">
+    <div class="toolbar flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+            <a href="?fecha={{ sem_prev|date:'Y-m-d' }}" class="btn btn-secondary btn-icon" aria-label="Semana anterior"><i class="fas fa-chevron-left"></i></a>
+            <h2 class="strong">Lunes {{ reporte.lunes|date:'j' }} al sábado {{ reporte.sabado|date:'j \d\e F' }}</h2>
+            <a href="?fecha={{ sem_next|date:'Y-m-d' }}" class="btn btn-secondary btn-icon" aria-label="Semana siguiente"><i class="fas fa-chevron-right"></i></a>
+            {% if not es_esta_semana %}<a href="?fecha={{ hoy|date:'Y-m-d' }}" class="btn btn-ghost btn-sm">Esta semana</a>{% endif %}
+        </div>
+        <div class="sm:text-right">
+            <p class="sec-label">Total previsto</p>
+            <p class="text-2xl font-semibold num">${{ reporte.total|formato_numero }}</p>
+        </div>
+    </div>
+
+    {% if reporte.sin_venta %}
+    <p class="px-4 py-3 bg-warn-soft text-warn text-sm border-b border-line">
+        <i class="fas fa-triangle-exclamation"></i>
+        {{ reporte.sin_venta }} colocaci{{ reporte.sin_venta|pluralize:"ón,ones" }} sin venta vinculada no suma{{ reporte.sin_venta|pluralize:"n" }} al total. Vinculala{{ reporte.sin_venta|pluralize:"s" }} desde «Vincular venta».
+    </p>
+    {% endif %}
+
+    <div class="table-wrap">
+        <table class="tbl">
+            <thead>
+                <tr><th class="hidden md:table-cell">Hora</th><th>Colocación</th><th class="hidden md:table-cell">Venta</th><th class="hidden md:table-cell">Cliente</th><th class="num">Saldo</th></tr>
+            </thead>
+            {% for dia in reporte.dias %}
+            <tbody>
+                <tr>
+                    <td colspan="4" class="bg-ground strong first-letter:uppercase max-md:hidden">{{ dia.fecha|date:'l j' }}</td>
+                    <td class="bg-ground strong first-letter:uppercase md:hidden">{{ dia.fecha|date:'l j' }}</td>
+                    <td class="bg-ground num strong">{% if dia.filas %}${{ dia.subtotal|formato_numero }}{% endif %}</td>
+                </tr>
+                {% for fila in dia.filas %}
+                <tr>
+                    <td class="num-tab muted hidden md:table-cell">{{ fila.evento.hora_agenda|time:'H:i' }}</td>
+                    <td>
+                        <span class="muted md:hidden">{{ fila.evento.hora_agenda|time:'H:i' }} ·</span>
+                        {{ fila.evento.titulo }}
+                        {% if fila.evento.colocador %}<span class="muted block text-sm">{{ fila.evento.colocador }}</span>{% endif %}
+                        <span class="block mt-1 md:hidden">{% if fila.venta %}<a class="strong" href="{% url 'comercial:venta_detail' fila.venta.pk %}">{{ fila.venta.numero_pedido }}</a>{% else %}{% include 'core/ui/badge.html' with label="Sin venta" tone="amber" dot=True only %}{% endif %}</span>
+                    </td>
+                    <td class="hidden md:table-cell">
+                        {% if fila.venta %}
+                        <a class="strong whitespace-nowrap" href="{% url 'comercial:venta_detail' fila.venta.pk %}">{{ fila.venta.numero_pedido }}</a>
+                        {% else %}
+                        {% include 'core/ui/badge.html' with label="Sin venta" tone="amber" dot=True only %}
+                        {% endif %}
+                    </td>
+                    <td class="hidden md:table-cell">{% if fila.venta %}{{ fila.venta.cliente }}{% elif fila.evento.cliente %}{{ fila.evento.cliente }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td class="num">
+                        {% if fila.monto is not None %}
+                        <span class="strong">${{ fila.monto|formato_numero }}</span>
+                        {% elif fila.ya_contada %}
+                        <span class="muted text-sm" title="Esta venta ya suma en un día anterior de la semana">Ya sumada</span>
+                        {% else %}
+                        <a href="{% url 'agenda:editar' fila.evento.pk %}" class="btn btn-ghost btn-sm">Vincular venta</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="muted text-sm">Sin colocaciones.</td></tr>
+                {% endfor %}
+            </tbody>
+            {% endfor %}
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="strong max-md:hidden">Total de la semana · {{ reporte.cantidad }} colocaci{{ reporte.cantidad|pluralize:"ón,ones" }}</td>
+                    <td class="strong md:hidden">Total de la semana</td>
+                    <td class="num strong">${{ reporte.total|formato_numero }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -95,6 +95,7 @@ ACCESS_MODULES = [
             {'code': 'reportes.cobranzas', 'label': 'Reporte Cobranzas', 'route_name': 'comercial:reportes_cobranzas'},
             {'code': 'reportes.gastos', 'label': 'Reporte Gastos', 'route_name': 'comercial:reportes_gastos'},
             {'code': 'reportes.proveedores', 'label': 'Reporte Proveedores', 'route_name': 'comercial:reportes_proveedores'},
+            {'code': 'reportes.colocaciones', 'label': 'Ingresos por colocaciones', 'route_name': 'agenda:ingresos_colocaciones'},
         ],
     },
     {
