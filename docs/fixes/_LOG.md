@@ -22,6 +22,20 @@
 
 ## Fixes registrados
 
+### FIX-035 — En celular, el total de «Ingresos previstos» quedaba corrido a la derecha
+**Fecha**: 2026-12-16
+**Reportado por**: equipo (prueba en prod de FEAT-062)
+**Severidad**: Baja
+**Feature afectada**: FEAT-062
+
+**Síntoma**: En celular, el monto del «Total previsto» aparecía alineado a la derecha debajo de la etiqueta,
+que estaba a la izquierda.
+**Causa raíz**: El monto usaba la clase `.num` de Taller, que siempre alinea a la derecha; en celular el
+bloque es tan angosto como la etiqueta y el número quedaba pegado a su borde derecho.
+**Solución**: `tabular-nums` en lugar de `.num`; la alineación la da el contenedor (`sm:text-right`):
+izquierda en celular, derecha en escritorio. Medido en el navegador a 390 px y 1440 px.
+**Archivos modificados**: `agenda/templates/agenda/ingresos_colocaciones.html`
+
 ### FIX-034 — El formulario enviado dos veces en el mismo minuto seguía llegando a las dos vendedoras
 **Fecha**: 2026-12-10
 **Reportado por**: Usuario

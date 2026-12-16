@@ -14,6 +14,12 @@
 
 ---
 
+## 2026-12-16 — FIX-035: total de «Ingresos previstos» en celular
+
+En celular, el total de la semana queda alineado con su etiqueta a la izquierda; en escritorio sigue a la derecha.
+
+---
+
 ## 2026-12-15 — FEAT-062: ingresos previstos por colocaciones
 
 En la Agenda hay un botón «Ingresos previstos» con un reporte de lunes a sábado: lo que se espera cobrar en las colocaciones de la semana, que es el saldo actual de la venta de cada una. Para eso, las colocaciones tienen un campo «Venta» nuevo. Las que no tienen venta se marcan y no suman; una venta que se coloca en varios días suma una sola vez. Permiso nuevo «Ingresos por colocaciones» en Reportes. Pedido #2 de Romina (REQ-080).
