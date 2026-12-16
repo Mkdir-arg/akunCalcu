@@ -7,8 +7,9 @@
 {% block content %}
 {% csrf_token %}
 {% url 'comercial:compra_create' as compra_create_url %}
+{% url 'comercial:importar_arca' as importar_arca_url %}
 {% with_return_to compra_create_url request.get_full_path as create_href %}
-{% include 'core/ui/page_header.html' with title="Gastos" subtitle="Control de egresos y proveedores." action_url=create_href action_label="Nuevo gasto" only %}
+{% include 'core/ui/page_header.html' with title="Gastos" subtitle="Control de egresos y proveedores." action_url=create_href action_label="Nuevo gasto" secondary_url=importar_arca_url secondary_label="Importar de ARCA" secondary_icon="fas fa-file-import" only %}
 
 <nav class="tabs mb-5" aria-label="Comercial">
     <a class="tab" href="{% url 'comercial:dashboard' %}">Tablero</a>

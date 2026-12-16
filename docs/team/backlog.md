@@ -53,6 +53,7 @@ Origen: documento de requerimientos funcionales de Akun. Plan, orden y piezas co
 | US-077 | Como usuario de AkunCalcu, quiero levantar pedidos al desarrollo (título, etiqueta y comentario) desde Novedades para que el administrador los reciba, me responda y yo vea en qué estado está cada uno (FEAT-060) | Mediano ✅ |
 | US-079 | Como usuaria de la oficina, quiero anotar mis propias notas en un apartado de la Agenda, separado de los eventos, para tener a mano mis pendientes sin cargar un evento ni mandar recordatorios (FEAT-061) | Pequeño ✅ |
 | US-080 | Como administrativa, quiero vincular cada colocación de la agenda con su venta y sacar un reporte de lunes a sábado con lo que se espera cobrar en esas colocaciones, para saber cuánta plata entra en la semana (FEAT-062) | Mediano ✅ |
+| US-081 | Como administrativa, quiero subir el archivo de comprobantes recibidos que bajo de ARCA y pasar cada comprobante a Gastos con un clic, revisando los datos antes de guardar, para no cargar a mano las facturas de los proveedores (FEAT-063) | Mediano ✅ |
 | US-072 | Como dirección, quiero asignar tareas a los empleados con responsable, fecha límite y estado, para que nada encargado se pierda y se sume al resumen (REQ-072) | Mediano |
 
 ---

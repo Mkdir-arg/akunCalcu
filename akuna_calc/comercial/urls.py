@@ -30,6 +30,8 @@ urlpatterns = [
     # Compras
     path('compras/', views.compras_list, name='compras_list'),
     path('compras/nueva/', views.compra_create, name='compra_create'),
+    path('compras/importar-arca/', views.importar_arca, name='importar_arca'),
+    path('compras/importar-arca/<int:idx>/proveedor/', views.importar_arca_proveedor, name='importar_arca_proveedor'),
     path('compras/<int:pk>/', views.compra_detail, name='compra_detail'),
     path('compras/<int:pk>/editar/', views.compra_edit, name='compra_edit'),
     path('compras/<int:pk>/eliminar/', views.compra_delete, name='compra_delete'),

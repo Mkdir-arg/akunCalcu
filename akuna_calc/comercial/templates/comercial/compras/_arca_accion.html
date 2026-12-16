@@ -1,0 +1,14 @@
+{% if i.gasto %}
+    <a href="{% url 'comercial:compra_detail' i.gasto.pk %}">{% include 'core/ui/badge.html' with tone="green" label="Ya importado" dot=True only %}</a>
+{% elif not i.importable %}
+    <span title="{{ i.motivo }}">{% include 'core/ui/badge.html' with tone="gray" label="No se importa" only %}</span>
+    <div class="muted text-sm">{{ i.motivo }}</div>
+{% elif i.proveedor %}
+    <a class="btn btn-secondary btn-sm" href="{% url 'comercial:compra_create' %}?arca={{ i.idx }}"><i class="fas fa-file-import"></i>Importar</a>
+{% else %}
+    <form method="post" action="{% url 'comercial:importar_arca_proveedor' i.idx %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary btn-sm" title="Crea el proveedor «{{ i.denominacion }}» (CUIT {{ i.cuit }})"><span>Crear <span class="hidden md:inline">proveedor </span>e importar</span></button>
+    </form>
+    <div class="muted text-sm">Crea «{{ i.denominacion|truncatechars:30 }}»</div>
+{% endif %}

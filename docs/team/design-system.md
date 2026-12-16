@@ -53,6 +53,11 @@ Tipografía: Inter (Google Fonts). No se inventan colores ni se usa degradé.
 - **Superficies:** `.card` (`.card-pad`), `.page-head`, `.page-title`, `.page-sub`, `.page-actions`, `.sec-label`, `.muted`, `.strong`, `.num` (cifras alineadas a la derecha).
 - **Estados:** `.badge` + `.b-gray | .b-blue | .b-violet | .b-green | .b-amber | .b-red` (con `<span class="dot"></span>`), `.chip` (filtro activo), `.tabs` + `.tab` (`.on`, `<span class="cnt">`).
 - **Tablas:** `.tbl` dentro de `.table-wrap`; barra de filtros `.toolbar`; pie `.pager`. Cabecera clara, sin fondo oscuro.
+  - **En celular (sin scroll horizontal):** columnas secundarias con `hidden md:table-cell` (en `th` y `td`) y su
+    dato repetido dentro de la primera celda en un bloque `md:hidden`. Si una celda se repite en los dos lugares,
+    sacarla a un include (ej. `comercial/compras/_arca_accion.html`). Medir con `table.scrollWidth` ≤ `.table-wrap.clientWidth` a 390 px.
+  - `.btn` es flex con `gap`: varios trozos de texto dentro del botón se separan de más; envolverlos en un solo `<span>`.
+  - `.num` alinea a la derecha incluso fuera de una tabla; para solo cifras tabulares usar `tabular-nums`.
 - **Campos:** `.field` (label + input/select/textarea), `.input`, `.field-hint`, `.field-error`.
 - **Menú de fila:** `.kebab`, `.kebab-menu`, `.kebab-item`. Vacío: `.empty`. Notificación: `.toast`.
 

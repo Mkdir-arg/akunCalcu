@@ -13,7 +13,8 @@ from datetime import datetime
 from decimal import Decimal
 from core.navigation import append_return_to, resolve_return_url
 from .models import Cliente, Venta, Cuenta, Compra, TipoCuenta, TipoGasto, PagoVenta, PagoCompra, Percepcion, Recibo
-from .forms import ClienteForm, VentaForm, CuentaForm, CompraForm, ReporteForm, ReporteCobranzasForm, ReporteProveedorForm
+from . import arca
+from .forms import ImportarArcaForm, ClienteForm, VentaForm, CuentaForm, CompraForm, ReporteForm, ReporteCobranzasForm, ReporteProveedorForm
 
 
 logger = logging.getLogger(__name__)
@@ -1192,20 +1193,192 @@ def compras_list(request):
     return render(request, 'comercial/compras/list.html', context)
 
 
+ARCA_SESSION_KEY = 'arca_comprobantes'
+
+
+def _serializar_comprobante(c):
+    return {
+        'fecha': c.fecha.isoformat(),
+        'tipo_codigo': c.tipo_codigo,
+        'tipo_nombre': c.tipo_nombre,
+        'numero_formateado': c.numero_formateado,
+        'clave': c.clave,
+        'cuit': c.cuit_emisor,
+        'denominacion': c.denominacion,
+        'moneda': c.moneda,
+        'neto_gravado': str(c.neto_gravado),
+        'total_iva': str(c.total_iva),
+        'otros_tributos': str(c.otros_tributos),
+        'total': str(c.total),
+        'importable': c.importable,
+        'motivo': c.motivo_no_importable,
+    }
+
+
+def _fila_arca(request, idx):
+    filas = request.session.get(ARCA_SESSION_KEY) or []
+    if idx is None or not (0 <= idx < len(filas)):
+        return None
+    return filas[idx]
+
+
+def _proveedores_por_cuit(cuits):
+    """Devuelve {cuit normalizado: Cuenta} priorizando cuentas de tipo proveedores."""
+    resultado = {}
+    cuentas = (
+        Cuenta.objects.filter(activo=True, deleted_at__isnull=True)
+        .exclude(cuit='')
+        .select_related('tipo_cuenta')
+        .order_by('id')
+    )
+    for cuenta in cuentas:
+        cuit = arca.normalizar_cuit(cuenta.cuit)
+        if cuit not in cuits:
+            continue
+        actual = resultado.get(cuit)
+        if actual is None or (actual.tipo_cuenta.tipo != 'proveedores' and cuenta.tipo_cuenta.tipo == 'proveedores'):
+            resultado[cuit] = cuenta
+    return resultado
+
+
+def _gasto_importado(clave):
+    return Compra.objects.filter(clave_arca=clave, deleted_at__isnull=True).first()
+
+
+def _descripcion_arca(fila):
+    from core.templatetags.custom_filters import formato_numero
+
+    return (
+        f"{fila['tipo_nombre']} {fila['numero_formateado']} · "
+        f"Neto gravado ${formato_numero(Decimal(fila['neto_gravado']))} · "
+        f"IVA ${formato_numero(Decimal(fila['total_iva']))} · "
+        f"Otros tributos ${formato_numero(Decimal(fila['otros_tributos']))}"
+    )
+
+
+@login_required
+def importar_arca(request):
+    if request.method == 'POST':
+        if request.POST.get('accion') == 'limpiar':
+            request.session.pop(ARCA_SESSION_KEY, None)
+            return redirect('comercial:importar_arca')
+        form = ImportarArcaForm(request.POST, request.FILES)
+        if form.is_valid():
+            try:
+                comprobantes = arca.leer_csv(form.cleaned_data['archivo'].read())
+            except arca.ImportacionArcaError as e:
+                messages.error(request, str(e))
+            else:
+                if not comprobantes:
+                    messages.error(request, 'El archivo no tiene comprobantes.')
+                else:
+                    request.session[ARCA_SESSION_KEY] = [_serializar_comprobante(c) for c in comprobantes]
+                    return redirect('comercial:importar_arca')
+    else:
+        form = ImportarArcaForm()
+
+    filas = request.session.get(ARCA_SESSION_KEY) or []
+    proveedores = _proveedores_por_cuit({f['cuit'] for f in filas})
+    importados = {
+        c.clave_arca: c
+        for c in Compra.objects.filter(
+            clave_arca__in=[f['clave'] for f in filas], deleted_at__isnull=True
+        )
+    } if filas else {}
+    items = []
+    for idx, f in enumerate(filas):
+        items.append({
+            'idx': idx,
+            **f,
+            'fecha_obj': datetime.strptime(f['fecha'], '%Y-%m-%d').date(),
+            'total_num': Decimal(f['total']),
+            'proveedor': proveedores.get(f['cuit']),
+            'gasto': importados.get(f['clave']),
+        })
+    context = {
+        'form': form,
+        'items': items,
+        'total_filas': len(items),
+        'para_importar': sum(1 for i in items if i['importable'] and not i['gasto']),
+        'ya_importados': sum(1 for i in items if i['gasto']),
+        'return_url': _compras_list_url(),
+    }
+    return render(request, 'comercial/compras/importar_arca.html', context)
+
+
+@login_required
+@require_POST
+def importar_arca_proveedor(request, idx):
+    fila = _fila_arca(request, idx)
+    if fila is None or not fila['importable']:
+        raise Http404('Comprobante no encontrado.')
+    if not _proveedores_por_cuit({fila['cuit']}).get(fila['cuit']):
+        tipo, _ = TipoCuenta.objects.get_or_create(
+            tipo='proveedores', defaults={'descripcion': 'Proveedores'}
+        )
+        condicion = {1: 'RI', 51: 'RI', 11: 'MONO'}.get(fila['tipo_codigo'], '')
+        Cuenta.objects.create(
+            tipo_cuenta=tipo,
+            nombre=fila['denominacion'][:100] or fila['cuit'],
+            razon_social=fila['denominacion'][:200],
+            cuit=fila['cuit'],
+            condicion_iva=condicion,
+        )
+    return redirect(f"{reverse('comercial:compra_create')}?arca={idx}")
+
+
+def _arca_idx(valor):
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return None
+
+
 @login_required
 def compra_create(request):
     return_url = _compras_return_url(request)
+    origen = request.POST if request.method == 'POST' else request.GET
+    arca_idx = _arca_idx(origen.get('arca'))
+    fila_arca = _fila_arca(request, arca_idx)
+    if request.method == 'POST' and fila_arca is not None and request.POST.get('arca_clave') != fila_arca['clave']:
+        messages.error(request, 'La lista de ARCA cambió mientras cargabas el gasto. Volvé a elegir el comprobante.')
+        return redirect('comercial:importar_arca')
+    if fila_arca is not None and (not fila_arca['importable'] or _gasto_importado(fila_arca['clave'])):
+        if request.method == 'POST':
+            messages.error(request, 'Ese comprobante de ARCA ya fue importado.')
+            return redirect('comercial:importar_arca')
+        fila_arca = None
+
     if request.method == 'POST':
         form = CompraForm(request.POST)
         if form.is_valid():
             compra = form.save(commit=False)
             compra.created_by = request.user
+            if fila_arca is not None:
+                compra.clave_arca = fila_arca['clave']
             compra.save()
+            if fila_arca is not None:
+                messages.success(request, 'Gasto importado de ARCA.')
+                return redirect('comercial:importar_arca')
             messages.success(request, 'Gasto registrado exitosamente.')
             return redirect(append_return_to(reverse('comercial:compra_detail', kwargs={'pk': compra.pk}), return_url))
     else:
-        form = CompraForm()
-    
+        initial = {}
+        if fila_arca is not None:
+            proveedor = _proveedores_por_cuit({fila_arca['cuit']}).get(fila_arca['cuit'])
+            initial = {
+                'fecha_pago': datetime.strptime(fila_arca['fecha'], '%Y-%m-%d').date(),
+                'valor_total': Decimal(fila_arca['total']),
+                'con_factura': True,
+                'numero_factura': fila_arca['numero_formateado'],
+                'numero_pedido': fila_arca['numero_formateado'],
+                'descripcion': _descripcion_arca(fila_arca),
+            }
+            if proveedor:
+                initial['cuenta'] = proveedor.pk
+                initial['tipo_cuenta_filter'] = proveedor.tipo_cuenta_id
+        form = CompraForm(initial=initial)
+
     # Pasar tipos de cuenta al contexto
     context = {
         'form': form,
@@ -1213,6 +1386,9 @@ def compra_create(request):
         'tipos_cuenta': TipoCuenta.objects.filter(activo=True, deleted_at__isnull=True),
         'return_url': return_url,
     }
+    if fila_arca is not None:
+        context['comprobante_arca'] = fila_arca
+        context['arca_idx'] = arca_idx
     return render(request, 'comercial/compras/form.html', context)
 
 

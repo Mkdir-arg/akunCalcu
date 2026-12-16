@@ -16,6 +16,24 @@
 
 ---
 
+## ADR-035: Importar de ARCA: lista en la sesión y clave del comprobante en el gasto
+**Fecha**: 2026-12-16
+**Estado**: Activo
+
+**Contexto**: REQ-081 pide pasar a Gastos, uno por uno, los comprobantes del CSV que se baja de ARCA. Hay que mostrar el archivo, dejar revisar cada gasto antes de guardarlo y evitar que un comprobante se cargue dos veces, sin guardar el archivo (tiene CUITs y montos de terceros).
+
+**Decisión**:
+- El CSV se lee en memoria (`comercial/arca.py`) y las filas quedan en la sesión de la usuaria; no hay modelo para la importación ni se guarda el archivo.
+- Cada fila abre el alta de gasto de siempre (`compra_create?arca=<n>`) con valores iniciales; las validaciones del formulario no cambian.
+- `Compra.clave_arca` (`CUIT-tipo-PV-número`, con índice) marca el gasto importado. La graba la vista, nunca el formulario. Un gasto borrado libera el comprobante.
+- Al guardar, el formulario manda también la clave; si no coincide con la fila de la sesión (otra pestaña subió otro archivo), no se guarda nada.
+- Se importa el importe total; neto, IVA y otros tributos van en la descripción. Notas de crédito y débito y moneda extranjera quedan fuera.
+- El proveedor se busca por CUIT normalizado (solo dígitos) y, si no existe, se crea como cuenta de tipo Proveedores con el permiso de Gastos.
+
+**Consecuencias**: La lista dura lo que la sesión (8 horas) y se pierde al cerrar sesión: hay que volver a subir el archivo, y lo ya importado sigue marcado gracias a `clave_arca`. Un doble envío muy rápido del alta puede crear dos gastos del mismo comprobante (no hay restricción única en la base, porque los gastos borrados conservan la clave).
+
+---
+
 ## ADR-034: Ingresos previstos por colocaciones = saldo actual de la venta vinculada
 **Fecha**: 2026-12-15
 **Estado**: Activo

@@ -234,7 +234,7 @@ class CompraForm(forms.ModelForm):
     
     class Meta:
         model = Compra
-        exclude = ['created_at', 'created_by', 'saldo', 'deleted_at', 'updated_at', 'estado', 'notas_internas']
+        exclude = ['created_at', 'created_by', 'saldo', 'deleted_at', 'updated_at', 'estado', 'notas_internas', 'clave_arca']
         widgets = {
             'numero_pedido': forms.TextInput(attrs={'class': 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500'}),
             'cuenta': forms.Select(attrs={'class': 'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500', 'id': 'id_cuenta'}),
@@ -307,6 +307,18 @@ class CompraForm(forms.ModelForm):
                 cleaned_data['sena'] = Decimal('0')
 
         return cleaned_data
+
+
+class ImportarArcaForm(forms.Form):
+    archivo = forms.FileField(label='Archivo CSV de ARCA')
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data['archivo']
+        if not archivo.name.lower().endswith('.csv'):
+            raise forms.ValidationError('El archivo debe ser un CSV (.csv).')
+        if archivo.size > 1024 * 1024:
+            raise forms.ValidationError('El archivo supera 1 MB.')
+        return archivo
 
 
 class ReporteForm(forms.Form):

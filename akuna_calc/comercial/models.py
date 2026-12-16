@@ -377,6 +377,7 @@ class Compra(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     created_by = models.ForeignKey(User, on_delete=models.CASCADE)
     deleted_at = models.DateTimeField(null=True, blank=True)
+    clave_arca = models.CharField(max_length=60, blank=True, default='', db_index=True, verbose_name='Clave del comprobante de ARCA')
 
     def save(self, *args, **kwargs):
         if self.pk:

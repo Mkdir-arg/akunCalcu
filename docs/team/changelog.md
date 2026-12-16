@@ -14,6 +14,12 @@
 
 ---
 
+## 2026-12-16 — FEAT-063: importar comprobantes de ARCA a Gastos
+
+En Gastos hay un botón «Importar de ARCA»: se sube el CSV de Mis Comprobantes → Recibidos y aparece la lista de comprobantes. Cada uno se pasa a Gastos con un clic, que abre el alta ya completa (proveedor, fecha, total, número de factura y detalle de IVA en la descripción) para revisar y guardar. Si el proveedor no existe, se crea desde ahí con el CUIT del archivo. Un comprobante ya importado queda marcado y no se carga dos veces. Las notas de crédito y débito y los comprobantes en otra moneda no se importan. El archivo no se guarda. Pedido #4 de Romina (REQ-081).
+
+---
+
 ## 2026-12-16 — FIX-035: total de «Ingresos previstos» en celular
 
 En celular, el total de la semana queda alineado con su etiqueta a la izquierda; en escritorio sigue a la derecha.

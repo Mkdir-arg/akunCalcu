@@ -100,3 +100,4 @@
 | [REQ-078](./REQ-078-asistente-consultas-whatsapp.md) | Asistente de consultas por WhatsApp con Claude: los números del resumen preguntan (texto o audio) y responde con datos de la base | En desarrollo | 2026-11-28 | — |
 | [REQ-079](./REQ-079-notas-propias-agenda.md) | Notas propias en la Agenda: anotador personal de cada usuaria, separado de los eventos y sin WhatsApp | Implementado | 2026-12-15 | [FEAT-061](../features/FEAT-061-notas-propias-agenda.md) |
 | [REQ-080](./REQ-080-ingresos-previstos-colocaciones.md) | Reporte semanal (lunes a sábado) de ingresos previstos por colocaciones, con la colocación vinculada a su venta | Implementado | 2026-12-15 | [FEAT-062](../features/FEAT-062-ingresos-previstos-colocaciones.md) |
+| [REQ-081](./REQ-081-importar-comprobantes-arca-gastos.md) | Importar a Gastos, uno por uno, los comprobantes recibidos del CSV de ARCA | Implementado | 2026-12-16 | [FEAT-063](../features/FEAT-063-importar-comprobantes-arca.md) |

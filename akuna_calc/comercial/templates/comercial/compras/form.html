@@ -8,8 +8,16 @@
 <div class="max-w-5xl">
     {% include 'core/ui/page_header.html' with title=title subtitle="Completá los datos del gasto." back_url=return_url back_label="Volver" only %}
 
+    {% if comprobante_arca %}
+    <div class="card card-pad bg-warn-soft mb-5">
+        <p class="strong">Importando {{ comprobante_arca.tipo_nombre }} {{ comprobante_arca.numero_formateado }} de {{ comprobante_arca.denominacion }} (CUIT {{ comprobante_arca.cuit }})</p>
+        <p class="muted text-sm">Revisá los datos, completá el tipo de gasto y guardá. No se guarda nada hasta que confirmes.</p>
+    </div>
+    {% endif %}
+
     <form method="post" class="flex flex-col gap-5">
         {% csrf_token %}
+        {% if comprobante_arca %}<input type="hidden" name="arca" value="{{ arca_idx }}"><input type="hidden" name="arca_clave" value="{{ comprobante_arca.clave }}">{% endif %}
         <input type="hidden" name="_return_to" value="{{ return_url }}">
 
         <section class="card card-pad">

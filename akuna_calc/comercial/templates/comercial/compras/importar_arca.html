@@ -1,0 +1,74 @@
+{% extends 'core/base.html' %}
+{% load custom_filters %}
+
+{% block title %}Importar comprobantes de ARCA{% endblock %}
+
+{% block content %}
+{% include 'core/ui/page_header.html' with title="Importar comprobantes de ARCA" subtitle="Bajá el archivo desde ARCA → Mis Comprobantes → Recibidos → CSV y pasá cada comprobante a Gastos." back_url=return_url back_label="Volver a Gastos" only %}
+
+<section class="card card-pad mb-5">
+    <form method="post" enctype="multipart/form-data" class="flex flex-col md:flex-row md:items-end gap-4">
+        {% csrf_token %}
+        <div class="field md:flex-1 min-w-0">
+            <label for="id_archivo">Archivo CSV de comprobantes recibidos</label>
+            <input type="file" name="archivo" id="id_archivo" accept=".csv" class="input" required>
+            {% for e in form.archivo.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-file-import"></i>Leer archivo</button>
+    </form>
+    <p class="muted text-sm mt-3">El archivo no se guarda: sus datos se usan solo para esta importación.</p>
+</section>
+
+{% if items %}
+<section class="card overflow-hidden">
+    <div class="toolbar">
+        <p class="muted">
+            <span class="strong">{{ total_filas }}</span> comprobantes ·
+            <span class="strong">{{ para_importar }}</span> para importar ·
+            <span class="strong">{{ ya_importados }}</span> ya importados
+        </p>
+        <form method="post" class="ml-auto">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="limpiar">
+            <button type="submit" class="btn btn-ghost btn-sm"><i class="fas fa-rotate-left"></i>Subir otro archivo</button>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="tbl">
+            <thead>
+                <tr>
+                    <th class="hidden md:table-cell">Fecha</th>
+                    <th>Comprobante</th>
+                    <th class="hidden md:table-cell">Proveedor</th>
+                    <th class="num">Total</th>
+                    <th class="hidden md:table-cell"><span class="sr-only">Acción</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in items %}
+                <tr>
+                    <td class="muted hidden md:table-cell">{{ i.fecha_obj|date:"d/m/Y" }}</td>
+                    <td>
+                        <span class="muted text-sm md:hidden">{{ i.fecha_obj|date:"d/m/Y" }} ·</span>
+                        <span class="strong">{{ i.tipo_nombre }}</span>
+                        <div class="muted text-sm whitespace-nowrap">{{ i.numero_formateado }}</div>
+                        <div class="md:hidden mt-1">
+                            <span class="strong">{{ i.denominacion }}</span>
+                            <div class="muted text-sm">CUIT {{ i.cuit }}</div>
+                            <div class="mt-2">{% include 'comercial/compras/_arca_accion.html' %}</div>
+                        </div>
+                    </td>
+                    <td class="hidden md:table-cell">
+                        <span class="strong">{{ i.denominacion }}</span>
+                        <div class="muted text-sm">CUIT {{ i.cuit }}{% if i.proveedor %} · en el sistema: {{ i.proveedor.nombre }}{% endif %}</div>
+                    </td>
+                    <td class="num strong">${{ i.total_num|formato_numero }}</td>
+                    <td class="num hidden md:table-cell">{% include 'comercial/compras/_arca_accion.html' %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -37,6 +37,7 @@ Presupuestos y filtros de Ventas siempre visibles. Deja listas las piezas que us
 | US-077 | Pedidos al desarrollo (tickets) en Novedades (REQ-077) | ✅ Completado | Fuera de plan; FEAT-060. Migración `novedades/0002`. Probado en el navegador (admin y vendedor) |
 | US-079 | Notas propias en la Agenda (REQ-079, pedido #3 de Romina) | ✅ Completado | Fuera de plan; FEAT-061. Migración `agenda/0008`. Probado en navegador local; falta deploy y avisarle a Romina |
 | US-080 | Ingresos previstos por colocaciones (REQ-080, pedido #2 de Romina) | ✅ Completado | Fuera de plan; FEAT-062 / ADR-034. Migración `agenda/0009`. Probado en navegador local; falta deploy, tildar el permiso a quien corresponda y vincular las colocaciones existentes |
+| US-081 | Importar comprobantes recibidos de ARCA a Gastos (REQ-081, pedido #4 de Romina) | ✅ Completado | Fuera de plan; FEAT-063 / ADR-035. Migración `comercial/0025`. Probado en navegador local con el archivo real; falta deploy y avisarle a Romina |
 
 ## Items completados (sprints anteriores)
 

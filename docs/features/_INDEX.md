@@ -68,6 +68,7 @@
 | [FEAT-060](./FEAT-060-pedidos-al-desarrollo.md) | Pedidos al desarrollo (tickets) en Novedades: el usuario levanta, el admin comenta y cambia el estado (REQ-077) | Implementado | 2026-11-16 | Fuera de plan |
 | [FEAT-061](./FEAT-061-notas-propias-agenda.md) | Notas propias en la Agenda: anotador personal de cada usuaria, separado de los eventos y sin WhatsApp (REQ-079) | Implementado | 2026-12-15 | Fuera de plan; pedido #3 de Romina |
 | [FEAT-062](./FEAT-062-ingresos-previstos-colocaciones.md) | Ingresos previstos por colocaciones: reporte de lunes a sábado con el saldo de la venta vinculada a cada colocación (REQ-080) | Implementado | 2026-12-15 | Fuera de plan; pedido #2 de Romina |
+| [FEAT-063](./FEAT-063-importar-comprobantes-arca.md) | Importar a Gastos, uno por uno, los comprobantes recibidos del CSV de ARCA, con el alta precargada y sin duplicados (REQ-081) | Implementado | 2026-12-16 | Fuera de plan; pedido #4 de Romina |
 
 ---
 
@@ -77,7 +78,7 @@
 |---|---|---|
 | `pedidos` | FEAT-001 | 2026-03-04 |
 | `pricing` | FEAT-002, FEAT-003, FEAT-010, FEAT-011, FEAT-030, FEAT-031, FEAT-032, FEAT-034 | 2026-08-01 |
-| `comercial` | FEAT-004, FEAT-006, FEAT-011 | 2026-05-17 |
+| `comercial` | FEAT-004, FEAT-006, FEAT-011, FEAT-063 | 2026-12-16 |
 | `presupuestos` | FEAT-005, FEAT-007, FEAT-008, FEAT-011, FEAT-013, FEAT-015, FEAT-017, FEAT-018, FEAT-019, FEAT-026, FEAT-027, FEAT-030, FEAT-031, FEAT-032, FEAT-033, FEAT-034, FEAT-049, FEAT-050 | 2026-11-10 |
 | `plantillas` | FEAT-019, FEAT-020, FEAT-021, FEAT-022, FEAT-023, FEAT-032, FEAT-051, FEAT-052, FEAT-054 | 2026-11-10 |
 | `configuracion` | FEAT-022 | 2026-07-07 |
