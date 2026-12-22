@@ -17,6 +17,7 @@ from .models import AuditLog, Backup, FalloEnvioWhatsApp, HeartbeatIntegracion, 
 from .merge import get_merge_entities, preview_merge, merge_records
 from core.avisos import crear_aviso
 from core.models import Aviso
+import hmac
 import json
 import os
 import subprocess
@@ -34,7 +35,6 @@ def _avisar_backup_fallido(detalle=''):
     )
 
 
-BACKUP_PASSWORD = "Modeoffputin.1167252190@!"
 
 
 AUDIT_MODULE_OPTIONS = [
@@ -56,8 +56,12 @@ def backup_login(request):
     """Vista de login para acceder al módulo de backups"""
     if request.method == 'POST':
         password = request.POST.get('password', '')
-        
-        if password == BACKUP_PASSWORD:
+        # Sin BACKUP_PASSWORD en el entorno el módulo queda cerrado: no hay clave por defecto.
+        clave = os.environ.get('BACKUP_PASSWORD', '')
+
+        if not clave:
+            messages.error(request, 'El acceso a backups está deshabilitado: falta configurar BACKUP_PASSWORD.')
+        elif hmac.compare_digest(password.encode(), clave.encode()):
             # Guardar en sesión
             request.session['backup_authenticated'] = True
             return redirect('security:backup_list')

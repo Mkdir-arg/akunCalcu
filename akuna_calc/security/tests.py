@@ -259,3 +259,38 @@ class FusionarMergeTest(TestCase):
         self.assertEqual(v.cliente_id, self.destino.pk)
         self.origen.refresh_from_db()
         self.assertIsNotNone(self.origen.deleted_at)
+
+class BackupLoginClaveDelEntornoTest(TestCase):
+    """La clave del módulo de backups sale de BACKUP_PASSWORD; si falta, nadie entra."""
+
+    url = '/security/backups/'
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        usuario = get_user_model().objects.create_superuser('admin-backup', 'admin@example.com', 'x')
+        self.client = Client()
+        self.client.force_login(usuario)
+
+    def _entrar(self, password):
+        return self.client.post(self.url, {'password': password})
+
+    def test_sin_variable_queda_cerrado_aun_con_clave_vacia(self):
+        with patch.dict(os.environ):
+            os.environ.pop('BACKUP_PASSWORD', None)
+            for intento in ('', 'cualquier-cosa'):
+                response = self._entrar(intento)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn('backup_authenticated', self.client.session)
+                self.assertContains(response, 'falta configurar BACKUP_PASSWORD')
+
+    @patch.dict(os.environ, {'BACKUP_PASSWORD': 'clave-de-prueba'})
+    def test_clave_incorrecta_no_entra(self):
+        response = self._entrar('otra-clave')
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('backup_authenticated', self.client.session)
+
+    @patch.dict(os.environ, {'BACKUP_PASSWORD': 'clave-de-prueba'})
+    def test_clave_correcta_entra(self):
+        response = self._entrar('clave-de-prueba')
+        self.assertRedirects(response, '/security/backups/list/', fetch_redirect_response=False)
+        self.assertTrue(self.client.session.get('backup_authenticated'))

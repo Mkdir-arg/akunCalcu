@@ -4,7 +4,8 @@
 **AkunCalcu** es un sistema de gestión comercial para Akuna Aberturas.
 - Stack: Python 3.12, Django 4.2.7, MySQL 8.0, Tailwind CSS
 - Entorno: Docker Compose (`docker-compose up --build`)
-- App Django: `akuna_calc/` con apps: `core`, `productos`, `comercial`, `facturacion`, `usuarios`
+- Proyecto Django: `akuna_calc/`. Apps instaladas (`INSTALLED_APPS`): `security`, `core`, `productos`, `usuarios`, `comercial`, `facturacion`, `plantillas`, `pricing`, `pedidos`, `presupuestos`, `configuracion`, `gastos_diarios`, `agenda`, `solicitudes`, `novedades`, `optimizador`, `resumenes`, `asistente`, `agente`
+- `contabilidad/` existe como carpeta pero no está instalada ni ruteada: no es una app activa
 
 ## Equipo de agentes
 
@@ -127,6 +128,12 @@ Si hay problemas → reportar exactamente qué falló y volver al Paso 3.
 6. Si hubo decisión técnica importante → agregar ADR en `docs/team/decisions.md`
 7. Si se agregó nueva librería o patrón de UI → actualizar `docs/team/design-system.md`
 8. Actualizar `memory/MEMORY.md` si hay algo relevante para futuras sesiones
+
+---
+
+## Hecho
+
+Hecho = lo probé yo con un caso real.
 
 ---
 

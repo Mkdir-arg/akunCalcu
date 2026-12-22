@@ -76,7 +76,7 @@ Railway es la plataforma elegida por su soporte nativo de Docker, MySQL managed 
 2. **Migración de webhooks** — Telegram + Evolution apuntan a ngrok hoy. Hay que reapuntarlos a la URL Railway sin perder mensajes en el proceso.
 3. **`settings_prod.py` con credenciales versionadas** — ya están en el historial de git. Se reescribe el archivo, pero las credenciales viejas siguen siendo accesibles en el historial. Hay que rotar password del usuario `AKUN` en PythonAnywhere si esa cuenta sigue existiendo.
 4. **Filesystem efímero en Railway** — el `LOGS_DIR` actual escribe a `BASE_DIR/logs/security.log`. Hay que sacar ese handler para no llenar disco efímero ni romper en el primer arranque.
-5. **Bot de Telegram secret** — `TELEGRAM_BOT_SECRET` actualmente es `akuna-bot-secret-2024` (visible en docker-compose). Se rota al pasar a Railway.
+5. **Bot de Telegram secret** — `TELEGRAM_BOT_SECRET` tenía un valor fijo escrito en el repo (docker-compose y este documento). Se rota al pasar a Railway; el valor nunca va en un archivo versionado.
 
 ---
 

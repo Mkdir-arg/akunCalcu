@@ -77,7 +77,7 @@ Bot Name: Akun Aberturas Bot
 ### ngrok
 
 ```
-Authtoken: 3AUwL5Yr7jjPQLeX8aIYbUuLHFG_3Kjtk5LZDpLtQAyvWv9Wg
+Authtoken: <tu-authtoken-de-ngrok>
 URL Activa: https://mya-hypernatural-dalton.ngrok-free.dev
 Dashboard: http://localhost:4040
 ```
@@ -277,7 +277,7 @@ volumes:
 
 ```yaml
 version: "2"
-authtoken: 3AUwL5Yr7jjPQLeX8aIYbUuLHFG_3Kjtk5LZDpLtQAyvWv9Wg
+authtoken: <tu-authtoken-de-ngrok>
 tunnels:
   n8n:
     addr: n8n:5678
@@ -493,7 +493,7 @@ Los siguientes tokens están expuestos y deben ser revocados en producción:
 1. **Telegram Bot Token**: `8692614558:AAEX4KTGfjpD8OAN4foEmBqnu3r8NCGuGvY`
    - Revocar en @BotFather: `/revoke`
    
-2. **ngrok Authtoken**: `3AUwL5Yr7jjPQLeX8aIYbUuLHFG_3Kjtk5LZDpLtQAyvWv9Wg`
+2. **ngrok Authtoken**: `<tu-authtoken-de-ngrok>`
    - Regenerar en: https://dashboard.ngrok.com
 
 ### Mejores Prácticas

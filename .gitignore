@@ -71,3 +71,7 @@ akuna_calc/diagnostico_componentes.py
 akuna_calc/presupuestos/test_data/*.pdf
 
 .playwright-mcp/
+
+# Configuración local con claves: no se versiona (usar ngrok.yml.example)
+ngrok.yml
+.claude/settings.local.json
